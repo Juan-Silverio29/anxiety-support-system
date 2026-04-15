@@ -1,0 +1,47 @@
+# auth.py - Rutas de autenticación para el backend de FastAPI
+#routes/auth.py
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from datetime import timedelta
+from .. import models, schemas, auth, database
+from ..config import get_settings
+
+router = APIRouter(prefix="/api/auth", tags=["autenticación"])
+settings = get_settings()
+
+@router.post("/register", response_model=schemas.UserResponse)
+def register(user: schemas.UserCreate, db: Session = Depends(database.get_db)):
+    db_user = db.query(models.User).filter(models.User.email == user.email).first()
+    if db_user:
+        raise HTTPException(status_code=400, detail="Email ya registrado")
+    
+    db_user = models.User(
+        email=user.email,
+        username=user.username,
+        hashed_password=auth.get_password_hash(user.password)
+    )
+    db.add(db_user)
+    db.commit()
+    db.refresh(db_user)
+    return db_user
+
+@router.post("/login", response_model=schemas.Token)
+def login(login_request: schemas.LoginRequest, db: Session = Depends(database.get_db)):
+    user = db.query(models.User).filter(models.User.email == login_request.email).first()
+    if not user or not auth.verify_password(login_request.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="Credenciales inválidas")
+    
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = auth.create_access_token(
+        data={"sub": str(user.id)}, expires_delta=access_token_expires
+    )
+    
+    return {
+        "access_token": access_token,
+        "refresh_token": "refresh_token_placeholder",
+        "token_type": "bearer"
+    }
+
+@router.get("/me", response_model=schemas.UserResponse)
+def get_me(current_user: models.User = Depends(auth.get_current_user)):
+    return current_user

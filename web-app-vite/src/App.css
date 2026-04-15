@@ -1,0 +1,521 @@
+/* App.css */
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+body {
+  margin: 0;
+  font-family: 'DM Sans', sans-serif;
+  background: #f4f6fb;
+}
+
+.dashboard {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
+}
+
+header {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.logout-btn {
+  background: #f44336;
+  color: white;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.logout-btn:hover {
+  background: #d32f2f;
+}
+
+.statistics {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 15px;
+}
+
+.stat-card {
+  background: #f7f9ff;
+  padding: 15px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: bold;
+  color: #3f51b5;
+}
+
+.chart {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.add-btn {
+  background: #3f51b5;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.add-btn:hover {
+  background: #303f9f;
+}
+
+.mood-form,
+.breathing-form {
+  margin-top: 15px;
+  background: #f7f9ff;
+  padding: 15px;
+  border-radius: 10px;
+}
+
+.form-group {
+  margin-bottom: 10px;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+.submit-btn {
+  background: #4caf50;
+  color: white;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.submit-btn:hover {
+  background: #388e3c;
+}
+
+.logs-list,
+.sessions-list {
+  margin-top: 15px;
+}
+
+.log-item,
+.session-item {
+  background: white;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+.dashboard-footer {
+  text-align: center;
+  margin-top: 30px;
+  color: #777;
+}
+
+.filters button {
+  margin-right: 10px;
+  margin-bottom: 10px;
+}
+
+.export-btn {
+  margin-right: 10px;
+}
+
+.edit-btn {
+  margin-right: 8px;
+}
+
+/* ═══════════════════════════════════════
+   LOGIN PAGE
+═══════════════════════════════════════ */
+.login-page {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-family: 'DM Sans', sans-serif;
+    background: #0a0f1e;
+}
+
+.login-left {
+    position: relative;
+    padding: 60px 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+}
+
+.login-left::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(99,210,180,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 80% at 80% 90%, rgba(82,130,255,0.15) 0%, transparent 60%),
+        linear-gradient(160deg, #0d1526 0%, #0a1220 100%);
+    z-index: 0;
+}
+
+.login-left::after {
+    content: '';
+    position: absolute;
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    border: 1px solid rgba(99,210,180,0.12);
+    top: -80px; right: -80px;
+    z-index: 0;
+}
+
+.login-left > * { position: relative; z-index: 1; }
+
+.brand { display: flex; align-items: center; gap: 10px; }
+
+.brand-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #63d2b4;
+    box-shadow: 0 0 12px #63d2b4;
+}
+
+.brand-name {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+}
+
+.left-headline {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 48px 0 32px;
+}
+
+.left-headline h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(36px, 4vw, 52px);
+    line-height: 1.1;
+    color: #fff;
+    margin-bottom: 20px;
+}
+
+.left-headline h2 em {
+    font-style: italic;
+    color: #63d2b4;
+}
+
+.left-headline p {
+    font-size: 15px;
+    color: rgba(255,255,255,0.45);
+    line-height: 1.7;
+    max-width: 380px;
+}
+
+.features-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.feature-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 18px;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.feature-card:hover {
+    background: rgba(99,210,180,0.07);
+    border-color: rgba(99,210,180,0.2);
+}
+
+.feature-icon { font-size: 22px; margin-bottom: 10px; }
+.feature-title { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.85); margin-bottom: 5px; }
+.feature-desc { font-size: 12px; color: rgba(255,255,255,0.35); line-height: 1.5; }
+
+.login-right {
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 56px;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 380px;
+    box-shadow: none;
+    text-align: left;
+}
+
+.login-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 30px;
+    color: #0a0f1e;
+    margin-bottom: 6px;
+}
+
+.login-subtitle {
+    font-size: 14px;
+    color: #8a94a6;
+    margin-bottom: 36px;
+}
+
+.login-error {
+    background: #fff0f0;
+    border: 1px solid #ffc5c5;
+    color: #c0392b;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.input-group label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #8a94a6;
+}
+
+.login-form input {
+    width: 100%;
+    padding: 13px 16px;
+    border: 1.5px solid #e8edf3;
+    border-radius: 12px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    color: #0a0f1e;
+    background: #f8fafc;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    margin-bottom: 0;
+}
+
+.login-form input:focus {
+    border-color: #63d2b4;
+    background: #fff;
+}
+
+.login-form input::placeholder { color: #b8c4d0; }
+
+.login-btn {
+    margin-top: 8px;
+    width: 100%;
+    padding: 14px;
+    background: #0a0f1e;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    letter-spacing: 0.03em;
+}
+
+.login-btn:hover:not(:disabled) { background: #1a2540; }
+.login-btn:active:not(:disabled) { transform: scale(0.99); }
+.login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.login-btn.loading { background: #63d2b4; color: #0a0f1e; }
+
+.register-link {
+    text-align: center;
+    font-size: 13px;
+    color: #8a94a6;
+    margin-top: 24px;
+}
+
+.register-link a {
+    color: #0a0f1e;
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1.5px solid #63d2b4;
+    padding-bottom: 1px;
+}
+
+.register-link a:hover { color: #63d2b4; }
+
+@media (max-width: 768px) {
+    .login-page { grid-template-columns: 1fr; }
+    .login-left { display: none; }
+    .login-right { padding: 40px 28px; }
+}
+
+/* ═══════════════════════════════════════
+   KPI PRINCIPAL
+═══════════════════════════════════════ */
+.main-kpi {
+    background: white;
+    padding: 30px;
+    border-radius: 12px;
+    text-align: center;
+    margin-bottom: 20px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+}
+
+.kpi-score {
+    font-size: 48px;
+    font-weight: bold;
+    color: #4CAF50;
+}
+
+.kpi-label {
+    color: #666;
+}
+
+/* ═══════════════════════════════════════
+   HEATMAP EMOCIONAL
+═══════════════════════════════════════ */
+.heatmap {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.heatmap-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: 300px;
+    margin-top: 10px;
+}
+
+/* ═══════════════════════════════════════
+   BOTÓN DARK MODE
+═══════════════════════════════════════ */
+.dark-mode-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    background: transparent;
+    cursor: pointer;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+}
+
+.dark-mode-btn:hover {
+    background: #f0f0f0;
+}
+
+/* ═══════════════════════════════════════
+   DARK MODE COMPLETO
+═══════════════════════════════════════ */
+.dashboard.dark {
+    background: #121212;
+    color: white;
+}
+
+.dashboard.dark header,
+.dashboard.dark .statistics,
+.dashboard.dark .chart,
+.dashboard.dark .mood-tracker,
+.dashboard.dark .breathing,
+.dashboard.dark .log-item,
+.dashboard.dark .session-item,
+.dashboard.dark .recommendation-banner,
+.dashboard.dark .insights,
+.dashboard.dark .analysis,
+.dashboard.dark .wellness,
+.dashboard.dark .heatmap,
+.dashboard.dark .main-kpi,
+.dashboard.dark .stat-card {
+    background: #1e1e1e;
+    color: white;
+}
+
+.dashboard.dark .mood-form,
+.dashboard.dark .breathing-form {
+    background: #2a2a2a;
+}
+
+.dashboard.dark input,
+.dashboard.dark textarea {
+    background: #2a2a2a;
+    border-color: #444;
+    color: white;
+}
+
+.dashboard.dark .kpi-label,
+.dashboard.dark .dashboard-footer {
+    color: #aaa;
+}
+
+.dashboard.dark .dark-mode-btn {
+    border-color: #555;
+    color: white;
+}
+
+.dashboard.dark .dark-mode-btn:hover {
+    background: #2a2a2a;
+}
+
+.breathing-visual {
+    background-color: #f9f9f9;
+}
+
+.dashboard.dark .breathing-visual {
+    background-color: #2a2a2a;
+}
+
+/* También los textos dentro */
+.dashboard.dark .breathing-visual h3,
+.dashboard.dark .breathing-visual p {
+    color: #ccc;
+}
+
+.dashboard.dark ~ body,
+body:has(.dashboard.dark) {
+    background: #121212;
+}

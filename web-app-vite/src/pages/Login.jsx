@@ -1,0 +1,106 @@
+// Login.js
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { authAPI } from '../api/api';
+
+
+function Login({ onLogin }) {
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
+    const navigate = useNavigate();
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setLoading(true);
+        setError('');
+        try {
+            const response = await authAPI.login({ email, password });
+            const { access_token } = response.data;
+            localStorage.setItem('access_token', access_token);
+            const userResponse = await authAPI.getCurrentUser();
+            const user = userResponse.data;
+            onLogin(access_token, user);
+            navigate('/dashboard');
+        } catch (err) {
+            setError(err.response?.data?.detail || 'Error de inicio de sesión');
+            localStorage.removeItem('access_token');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const features = [
+        { icon: '📊', title: 'Seguimiento emocional', desc: 'Registra tu estado de ánimo día a día y visualiza tu progreso.' },
+        { icon: '🌬️', title: 'Respiración guiada', desc: 'Ejercicios de respiración para reducir la ansiedad en minutos.' },
+        { icon: '💡', title: 'Insights personales', desc: 'Detecta patrones y contextos que generan mayor estrés.' },
+        { icon: '💚', title: 'Nivel de bienestar', desc: 'Tu puntuación de bienestar actualizada en tiempo real.' },
+    ];
+
+    return (
+        <div className="login-page">
+            <div className="login-left">
+                <div className="brand">
+                    <div className="brand-dot" />
+                    <span className="brand-name">Anxiety Support System</span>
+                </div>
+                <div className="left-headline">
+                    <h2>Tu bienestar<br />emocional, <em>medido</em><br />con claridad.</h2>
+                    <p>Registra, analiza y mejora tu estado emocional con herramientas diseñadas para tu día a día.</p>
+                </div>
+                <div className="features-grid">
+                    {features.map((f, i) => (
+                        <div className="feature-card" key={i}>
+                            <div className="feature-icon">{f.icon}</div>
+                            <div className="feature-title">{f.title}</div>
+                            <div className="feature-desc">{f.desc}</div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            <div className="login-right">
+                <div className="login-card">
+                    <h1 className="login-title">Bienvenido</h1>
+                    <p className="login-subtitle">Inicia sesión para continuar</p>
+                    {error && <div className="login-error">⚠️ {error}</div>}
+                    <form onSubmit={handleSubmit} className="login-form">
+                        <div className="input-group">
+                            <label>Correo electrónico</label>
+                            <input
+                                type="email"
+                                placeholder="tu@correo.com"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                required
+                            />
+                        </div>
+                        <div className="input-group">
+                            <label>Contraseña</label>
+                            <input
+                                type="password"
+                                placeholder="••••••••"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                required
+                            />
+                        </div>
+                        <button
+                            type="submit"
+                            className={`login-btn ${loading ? 'loading' : ''}`}
+                            disabled={loading}
+                        >
+                            {loading ? 'Verificando...' : 'Iniciar Sesión →'}
+                        </button>
+                    </form>
+                    <p className="register-link">
+                        ¿No tienes cuenta? <Link to="/register">Crear cuenta gratis</Link>
+                    </p>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default Login;
