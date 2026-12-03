@@ -1418,3 +1418,34 @@
     padding-top: 1.25rem;
   }
 }
+/* ==== Editar nombre visible ==== */
+.edit-name-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 0.85rem;
+    margin-left: 6px;
+    opacity: 0.6;
+    vertical-align: middle;
+}
+.edit-name-btn:hover,
+.edit-name-btn:focus-visible {
+    opacity: 1;
+}
+.edit-name-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+.edit-name-form input {
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.95rem;
+}
+.edit-name-form .login-error {
+    margin: 0;
+    font-size: 0.85rem;
+}

@@ -5,6 +5,7 @@ import { moodAPI, breathingAPI } from '../api/api';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { exportToCSV } from '../utils/exportData';
 import { getApiErrorMessage } from '../utils/apiErrors';
+import { authAPI } from '../api/api';
 import SupportResourcesDialog from './SupportResourcesDialog';
 import FeedbackAndPulse from './FeedbackAndPulse';
 import GroundingExercise from './GroundingExercise';
@@ -14,6 +15,16 @@ import DailyInspirationAndReminders from './DailyInspirationAndReminders';
 import './Dashboard.css';
 
 const ELEVATED_AVERAGE_THRESHOLD = 6;
+
+// Muestra un nombre amigable: si el username llega con formato google_<hash>,
+// usa la parte antes del @ del correo como respaldo.
+const getFriendlyName = (user) => {
+    const username = user?.username || '';
+    if (/^google_[0-9a-f]{8,}$/i.test(username)) {
+        return (user?.email || '').split('@')[0] || 'Usuario';
+    }
+    return username || (user?.email || '').split('@')[0] || 'Usuario';
+};
 
 function Dashboard({ user, onLogout, installPrompt, onInstallPromptConsumed }) {
     const navigate = useNavigate();
@@ -35,6 +46,11 @@ function Dashboard({ user, onLogout, installPrompt, onInstallPromptConsumed }) {
     const [filter, setFilter] = useState("7days");
     const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
     const [showCrisis, setShowCrisis] = useState(false);
+    const [displayName, setDisplayName] = useState(getFriendlyName(user));
+    const [editingName, setEditingName] = useState(false);
+    const [nameDraft, setNameDraft] = useState('');
+    const [nameError, setNameError] = useState('');
+    const [isSavingName, setIsSavingName] = useState(false);
     const breathingSectionRef = useRef(null);
     const moodSectionRef = useRef(null);
 
@@ -479,7 +495,59 @@ function Dashboard({ user, onLogout, installPrompt, onInstallPromptConsumed }) {
             {/* HEADER */}
             <header className="dashboard-header">
                 <div className="header-left">
-                    <h1 className="greeting">{greeting}, <span className="username">{user?.username || user?.email}</span>!</h1>
+                    <h1 className="greeting">
+                        {greeting},{' '}
+                        <span className="username">{displayName}</span>
+                        <button
+                            type="button"
+                            className="edit-name-btn"
+                            title="Cambiar cómo te llamamos"
+                            aria-label="Editar nombre visible"
+                            onClick={() => { setNameDraft(displayName); setNameError(''); setEditingName(true); }}
+                        >
+                            ✏️
+                        </button>!
+                    </h1>
+                    {editingName && (
+                        <form
+                            className="edit-name-form"
+                            onSubmit={async (e) => {
+                                e.preventDefault();
+                                const trimmed = nameDraft.trim();
+                                if (trimmed.length < 3 || trimmed.length > 100) {
+                                    setNameError('El nombre debe tener entre 3 y 100 caracteres.');
+                                    return;
+                                }
+                                setIsSavingName(true);
+                                setNameError('');
+                                try {
+                                    const response = await authAPI.updateUsername({ username: trimmed });
+                                    setDisplayName(response.data.username);
+                                    setEditingName(false);
+                                } catch (err) {
+                                    setNameError(getApiErrorMessage(err, 'No se pudo guardar el nombre. Inténtalo de nuevo.'));
+                                } finally {
+                                    setIsSavingName(false);
+                                }
+                            }}
+                        >
+                            <input
+                                type="text"
+                                value={nameDraft}
+                                maxLength={100}
+                                autoFocus
+                                onChange={(e) => setNameDraft(e.target.value)}
+                                aria-label="Nombre visible"
+                            />
+                            <button type="submit" className="btn-add" disabled={isSavingName}>
+                                {isSavingName ? 'Guardando...' : 'Guardar'}
+                            </button>
+                            <button type="button" className="btn-export" onClick={() => setEditingName(false)}>
+                                Cancelar
+                            </button>
+                            {nameError && <span className="login-error" role="alert">{nameError}</span>}
+                        </form>
+                    )}
                     <div className="header-meta">
                         <span className="last-log">📅 Último registro: {getLastLogDate()}</span>
                         <span className="total-logs">📊 {statistics?.total_logs ?? moodLogs.length} registros totales</span>

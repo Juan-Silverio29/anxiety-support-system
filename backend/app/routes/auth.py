@@ -1,7 +1,7 @@
 # auth.py - Rutas de autenticación para el backend de FastAPI
 #routes/auth.py
+import re
 import secrets
-import uuid
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -44,6 +44,47 @@ def register(user: schemas.UserCreate, db: Session = Depends(database.get_db)):
         ) from error
     db.refresh(db_user)
     return db_user
+
+
+def _friendly_name(claims: dict) -> str:
+    """Obtiene un nombre visible amigable a partir de los claims de Google."""
+    given_name = claims.get("given_name") or claims.get("name")
+    if isinstance(given_name, str) and given_name.strip():
+        return given_name.strip()
+    email = claims.get("email") or ""
+    local_part = email.split("@", 1)[0]
+    # Capitaliza separando por puntos, guiones o guiones bajos (ej. "juan.perez")
+    return " ".join(
+        part.capitalize() for part in re.split(r"[._-]", local_part) if part
+    ) or "Usuario"
+
+
+def _generate_friendly_username(db: Session, email: str, claims: dict, exclude_user_id=None) -> str:
+    """Devuelve un username amigable y único, agregando un sufijo si es necesario."""
+    base = _friendly_name(claims)
+    candidate = base
+    suffix = 0
+    while True:
+        query = db.query(models.User).filter(func.lower(models.User.username) == candidate.lower())
+        if exclude_user_id is not None:
+            query = query.filter(models.User.id != exclude_user_id)
+        if query.first() is None:
+            return candidate
+        suffix += 2
+        candidate = f"{base}_{suffix}"
+    if settings.AUTH_COOKIE_ENABLED:
+        response.set_cookie(
+            key=settings.AUTH_COOKIE_NAME,
+            value=access_token,
+            max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+            path="/api",
+            domain=settings.AUTH_COOKIE_DOMAIN,
+            secure=settings.AUTH_COOKIE_SECURE,
+            httponly=True,
+            samesite=settings.AUTH_COOKIE_SAMESITE,
+        )
+        return {"access_token": None, "token_type": "cookie"}
+    return {"access_token": access_token, "token_type": "bearer"}
 
 
 def _create_auth_session(response: Response, user: models.User) -> dict:
@@ -124,7 +165,7 @@ def login_with_google(
     if user is None:
         user = models.User(
             email=email,
-            username=f"google_{uuid.uuid4().hex}",
+            username=_generate_friendly_username(db, email, claims),
             hashed_password=auth.get_password_hash(secrets.token_urlsafe(48)),
             role="user",
             is_active=True,
@@ -142,6 +183,13 @@ def login_with_google(
                 ) from error
         else:
             db.refresh(user)
+
+    # Migración automática: si el usuario existente todavía tiene un nombre
+    # autogenerado de Google (google_<hex>), reemplázalo por uno amigable.
+    if re.fullmatch(r"google_[0-9a-f]{16,}", user.username or ""):
+        user.username = _generate_friendly_username(db, email, claims, exclude_user_id=user.id)
+        db.commit()
+        db.refresh(user)
 
     if not user.is_active:
         raise HTTPException(
@@ -167,4 +215,44 @@ def logout(response: Response):
 
 @router.get("/me", response_model=schemas.UserResponse)
 def get_me(current_user: models.User = Depends(auth.get_current_user)):
+    return current_user
+
+
+@router.patch("/me", response_model=schemas.UserResponse)
+def update_me(
+    update: schemas.UserUsernameUpdate,
+    current_user: models.User = Depends(auth.get_current_user),
+    db: Session = Depends(database.get_db),
+):
+    new_username = update.username.strip()
+    if re.fullmatch(r"google_[0-9a-f]+", new_username, flags=re.IGNORECASE):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ese nombre no está disponible.",
+        )
+
+    existing = (
+        db.query(models.User)
+        .filter(
+            func.lower(models.User.username) == new_username.lower(),
+            models.User.id != current_user.id,
+        )
+        .first()
+    )
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Ese nombre ya está en uso por otra persona.",
+        )
+
+    current_user.username = new_username
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Ese nombre ya está en uso por otra persona.",
+        ) from error
+    db.refresh(current_user)
     return current_user

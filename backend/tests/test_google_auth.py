@@ -69,9 +69,67 @@ class GoogleAuthTests(unittest.TestCase):
         self.assertEqual(user.email, "new.person@example.com")
         self.assertEqual(user.role, "user")
         self.assertTrue(user.is_active)
-        self.assertTrue(user.username.startswith("google_"))
+        # El nombre visible debe ser amigable, no un identificador interno.
+        self.assertFalse(user.username.startswith("google_"))
+        self.assertEqual(user.username, "New Person")
         self.assertEqual(result["token_type"], "bearer")
         self.assertTrue(result["access_token"])
+
+    def test_uses_given_name_when_present(self):
+        self.call_google_login(
+            {
+                "email": "ana.lopez@example.com",
+                "email_verified": True,
+                "given_name": "Ana",
+            }
+        )
+
+        user = self.session.query(models.User).one()
+        self.assertEqual(user.username, "Ana")
+
+    def test_appends_suffix_when_username_already_taken(self):
+        self.session.add(
+            models.User(
+                email="other@example.com",
+                username="New Person",
+                hashed_password="x",
+                is_active=True,
+            )
+        )
+        self.session.commit()
+
+        self.call_google_login(
+            {"email": "new.person@example.com", "email_verified": True}
+        )
+
+        created = (
+            self.session.query(models.User)
+            .filter(models.User.email == "new.person@example.com")
+            .one()
+        )
+        self.assertEqual(created.username, "New Person_2")
+
+    def test_migrates_legacy_google_username_on_next_login(self):
+        self.session.add(
+            models.User(
+                email="legacy@example.com",
+                username="google_5a4f82d32b0e4236824ed9feec9c68e1",
+                hashed_password="x",
+                is_active=True,
+            )
+        )
+        self.session.commit()
+
+        self.call_google_login(
+            {
+                "email": "legacy@example.com",
+                "email_verified": True,
+                "given_name": "Legacy",
+            }
+        )
+
+        user = self.session.query(models.User).one()
+        self.assertEqual(user.username, "Legacy")
 
     def test_signs_in_existing_account_without_changing_its_role(self):
         existing_user = models.User(

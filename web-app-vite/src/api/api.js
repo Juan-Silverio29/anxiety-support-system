@@ -58,6 +58,7 @@ export const authAPI = {
     googleLogin: (credential) => api.post('/api/auth/google', credential),
     register: (user) => api.post('/api/auth/register', user),
     getCurrentUser: () => api.get('/api/auth/me'),
+    updateUsername: (payload) => api.patch('/api/auth/me', payload),
     logout: () => api.post('/api/auth/logout')
 };
 

@@ -48,6 +48,18 @@ class LoginRequest(BaseModel):
     email: EmailStr = Field(..., max_length=255)
     password: str
 
+class UserUsernameUpdate(BaseModel):
+    username: str = Field(..., min_length=3, max_length=100)
+
+    @field_validator("username")
+    @classmethod
+    def trim_username(cls, value: str):
+        value = value.strip()
+        if not value:
+            raise ValueError("El nombre no puede estar vacío")
+        return value
+
+
 class GoogleAuthRequest(BaseModel):
     credential: str = Field(..., min_length=1, max_length=8192)
 
