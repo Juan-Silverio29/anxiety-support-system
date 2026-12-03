@@ -1,8 +1,9 @@
 // Dashboard.jsx
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { moodAPI, breathingAPI } from '../api/api';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { exportToCSV } from '../utils/exportData';
+import { getApiErrorMessage } from '../utils/apiErrors';
 import './Dashboard.css';
 function Dashboard({ user, onLogout }) {
     // ========== STATES ==========
@@ -10,50 +11,55 @@ function Dashboard({ user, onLogout }) {
     const [statistics, setStatistics] = useState(null);
     const [showForm, setShowForm] = useState(false);
     const [newMood, setNewMood] = useState({ intensity_level: 5, context: '', notes: '' });
+    const [moodFormError, setMoodFormError] = useState('');
+    const [isSavingMood, setIsSavingMood] = useState(false);
     const [breathingSessions, setBreathingSessions] = useState([]);
+    const [loadError, setLoadError] = useState('');
+    const [breathingError, setBreathingError] = useState('');
+    const [sessionToRetry, setSessionToRetry] = useState(null);
     const [showBreathingForm, setShowBreathingForm] = useState(false);
     const [newSession, setNewSession] = useState({ duration_seconds: 180 });
     const [loading, setLoading] = useState(true);
     const [editingLog, setEditingLog] = useState(null);
     const [filter, setFilter] = useState("7days");
     const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
+    const [showCrisis, setShowCrisis] = useState(false);
+
+    // Protocolo de crisis: ansiedad >= 9 en alguno de los 3 últimos registros
+    const crisisDetected = moodLogs.slice(0, 3).some(log => log.intensity_level >= 9);
     
     // === ESTADOS DE RESPIRACIÓN 4-7-8 PRO ===
     const [isBreathing, setIsBreathing] = useState(false);
+    const [isStartingBreathing, setIsStartingBreathing] = useState(false);
+    const [sessionSecondsRemaining, setSessionSecondsRemaining] = useState(null);
     const [breathingPhase, setBreathingPhase] = useState('');
     const [currentInstruction, setCurrentInstruction] = useState('');
     const [breathingText, setBreathingText] = useState('');
     const [timer, setTimer] = useState('');
     
     // Refs para los timers
-    const inhaleTimerRef = useRef(null);
-    const holdTimerRef = useRef(null);
-    const exhaleTimerRef = useRef(null);
+    const breathingIntervalRef = useRef(null);
+    const breathingStepRef = useRef(0);
+    const breathingSecondsRef = useRef(4);
+    const sessionSecondsRef = useRef(0);
+    const isStartingBreathingRef = useRef(false);
 
     // ========== UTILIDADES ==========
-const formatDate = (date) => {
-    const d = new Date(date);
-    const day = d.getDate().toString().padStart(2, '0');
-    const month = (d.getMonth() + 1).toString().padStart(2, '0');
-    const year = d.getFullYear();
-    const hours = d.getHours().toString().padStart(2, '0');
-    const minutes = d.getMinutes().toString().padStart(2, '0');
-    return `${day}/${month}/${year} ${hours}:${minutes}`;
-};
-
-    const calcularBienestar = () => {
-        if (moodLogs.length === 0) return 10;
-        const suma = moodLogs.reduce((acc, log) => acc + log.intensity_level, 0);
-        const promedioAnsiedad = suma / moodLogs.length;
-        const bienestar = 10 - promedioAnsiedad;
-        return parseFloat(bienestar.toFixed(1));
+    const formatDate = (date) => {
+        const d = new Date(date);
+        const day = d.getDate().toString().padStart(2, '0');
+        const month = (d.getMonth() + 1).toString().padStart(2, '0');
+        const year = d.getFullYear();
+        const hours = d.getHours().toString().padStart(2, '0');
+        const minutes = d.getMinutes().toString().padStart(2, '0');
+        return `${day}/${month}/${year} ${hours}:${minutes}`;
     };
 
-    const obtenerColorBienestar = () => {
-        const nivel = calcularBienestar();
-        if (nivel >= 7) return "#4CAF50";
-        if (nivel >= 4) return "#FFC107";
-        return "#F44336";
+    const getAverageIntensity = () => {
+        if (!statistics || statistics.total_logs === 0 || statistics.average_intensity == null) {
+            return null;
+        }
+        return Number(statistics.average_intensity.toFixed(1));
     };
 
     const getIntensityColor = (level) => {
@@ -86,36 +92,24 @@ const formatDate = (date) => {
     const generateHeatmapData = () => {
         const map = {};
         moodLogs.forEach(log => {
-            const date = new Date(log.timestamp).toISOString().split("T")[0];
+            const date = new Date(log.timestamp).toLocaleDateString('sv-SE');
             if (!map[date]) map[date] = [];
             map[date].push(log.intensity_level);
         });
-        return Object.entries(map).map(([date, values]) => ({
-            date,
-            avg: values.reduce((a, b) => a + b, 0) / values.length
-        }));
+        const today = new Date();
+        return Array.from({ length: 30 }, (_, index) => {
+            const day = new Date(today);
+            day.setDate(today.getDate() - (29 - index));
+            const date = day.toLocaleDateString('sv-SE');
+            const values = map[date] || [];
+            return {
+                date,
+                avg: values.length ? values.reduce((a, b) => a + b, 0) / values.length : null
+            };
+        });
     };
 
     // ========== OPTIMIZACIONES CON useMemo ==========
-    const chartData = useMemo(() => {
-        return Object.values(
-            moodLogs.reduce((acc, log) => {
-                const date = new Date(log.timestamp).toLocaleDateString('es-MX', {
-                    timeZone: 'America/Mexico_City',
-                    day: '2-digit',
-                    month: 'short'
-                });
-                if (!acc[date]) acc[date] = { date, total: 0, count: 0 };
-                acc[date].total += log.intensity_level;
-                acc[date].count++;
-                return acc;
-            }, {})
-        ).map(day => ({
-            date: day.date,
-            intensity: (day.total / day.count).toFixed(1)
-        }));
-    }, [moodLogs]);
-
     const filteredLogs = useMemo(() => {
         const now = new Date();
         return moodLogs.filter(log => {
@@ -135,36 +129,53 @@ const formatDate = (date) => {
         });
     }, [moodLogs, filter]);
 
+    const chartData = useMemo(() => {
+        return Object.values(
+            filteredLogs.reduce((acc, log) => {
+                const timestamp = new Date(log.timestamp);
+                const dateKey = timestamp.toLocaleDateString('sv-SE');
+                if (!acc[dateKey]) {
+                    acc[dateKey] = {
+                        date: timestamp.toLocaleDateString('es-MX', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric'
+                        }),
+                        total: 0,
+                        count: 0,
+                        dateKey
+                    };
+                }
+                acc[dateKey].total += log.intensity_level;
+                acc[dateKey].count++;
+                return acc;
+            }, {})
+        ).map(day => ({
+            date: day.date,
+            intensity: Number((day.total / day.count).toFixed(1)),
+            dateKey: day.dateKey
+        })).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+    }, [filteredLogs]);
+
     // ========== FUNCIONES DE CARGA ==========
-    const loadMoodLogs = async () => {
-        try {
-            const response = await moodAPI.getLogs();
-            setMoodLogs(response.data);
-        } catch (err) {
-            console.error('Error cargando logs:', err);
-        }
-    };
+    const loadMoodLogs = useCallback(async () => {
+        const logs = await moodAPI.getAllLogs();
+        setMoodLogs(logs);
+    }, []);
 
-    const loadStatistics = async () => {
-        try {
-            const response = await moodAPI.getStatistics();
-            setStatistics(response.data);
-        } catch (err) {
-            console.error('Error cargando estadísticas:', err);
-        }
-    };
+    const loadStatistics = useCallback(async () => {
+        const response = await moodAPI.getStatistics();
+        setStatistics(response.data);
+    }, []);
 
-    const loadBreathingSessions = async () => {
-        try {
-            const response = await breathingAPI.getSessions();
-            setBreathingSessions(response.data);
-        } catch (err) {
-            console.error('Error cargando sesiones:', err);
-        }
-    };
+    const loadBreathingSessions = useCallback(async () => {
+        const sessions = await breathingAPI.getAllSessions();
+        setBreathingSessions(sessions);
+    }, []);
 
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
         setLoading(true);
+        setLoadError('');
         try {
             await Promise.all([
                 loadMoodLogs(),
@@ -173,28 +184,39 @@ const formatDate = (date) => {
             ]);
         } catch (error) {
             console.error('Error cargando datos:', error);
+            setLoadError('No se pudieron cargar tus datos. Comprueba tu conexión e inténtalo de nuevo.');
         } finally {
             setLoading(false);
         }
-    };
+    }, [loadMoodLogs, loadStatistics, loadBreathingSessions]);
 
     // ========== CRUD Mood Logs ==========
     const handleCreateMoodLog = async (e) => {
         e.preventDefault();
+        setMoodFormError('');
+        setIsSavingMood(true);
         try {
             if (editingLog) {
                 await moodAPI.updateLog(editingLog.id, newMood);
             } else {
                 await moodAPI.createLog(newMood);
             }
-            await loadMoodLogs();
-            await loadStatistics();
             setShowForm(false);
             setEditingLog(null);
             setNewMood({ intensity_level: 5, context: '', notes: '' });
+            setMoodFormError('');
+            try {
+                await Promise.all([loadMoodLogs(), loadStatistics()]);
+                setLoadError('');
+            } catch (refreshError) {
+                console.error('Registro guardado, pero no se pudo actualizar el tablero:', refreshError);
+                setLoadError('El registro se guardó, pero no se pudo actualizar el tablero. Usa “Reintentar”.');
+            }
         } catch (err) {
             console.error('Error guardando registro:', err);
-            alert('Error al guardar');
+            setMoodFormError(getApiErrorMessage(err, 'No se pudo guardar el registro. Inténtalo de nuevo.'));
+        } finally {
+            setIsSavingMood(false);
         }
     };
 
@@ -202,122 +224,142 @@ const formatDate = (date) => {
         if (!window.confirm('¿Estás seguro de eliminar este registro?')) return;
         try {
             await moodAPI.deleteLog(id);
-            await loadMoodLogs();
-            await loadStatistics();
+            try {
+                await Promise.all([loadMoodLogs(), loadStatistics()]);
+                setLoadError('');
+            } catch (refreshError) {
+                console.error('Registro eliminado, pero no se pudo actualizar el tablero:', refreshError);
+                setLoadError('El registro se eliminó, pero no se pudo actualizar el tablero. Usa “Reintentar”.');
+            }
         } catch (err) {
             console.error('Error eliminando log:', err);
-            alert('Error al eliminar el registro');
+            setLoadError(getApiErrorMessage(err, 'No se pudo eliminar el registro. Inténtalo de nuevo.'));
         }
     };
 
     const handleEditLog = (log) => {
         setEditingLog(log);
         setNewMood({ intensity_level: log.intensity_level, context: log.context, notes: log.notes });
+        setMoodFormError('');
         setShowForm(true);
     };
 
     // ========== CRUD Breathing Sessions ==========
-    const handleCreateBreathingSession = async (e) => {
+    const handleSaveBreathingSettings = (e) => {
         e.preventDefault();
-        try {
-            await breathingAPI.createSession(newSession);
-            await loadBreathingSessions();
-            setShowBreathingForm(false);
-            setNewSession({ duration_seconds: 180 });
-        } catch (err) {
-            console.error('Error creando sesión:', err);
-            alert('Error al crear la sesión');
-        }
+        setShowBreathingForm(false);
     };
 
     const handleCompleteSession = async (id) => {
         try {
-            await breathingAPI.completeSession(id);
-            await loadBreathingSessions();
-        } catch (err) {
-            console.error('Error completando sesión:', err);
-            alert('Error al completar la sesión');
+            const response = await breathingAPI.completeSession(id);
+            setBreathingSessions(sessions => sessions.map(session =>
+                session.id === id ? response.data : session
+            ));
+            setSessionToRetry(null);
+            setBreathingError('');
+        } catch (error) {
+            console.error('Error completando sesión:', error);
+            setSessionToRetry(id);
+            setBreathingError('La sesión terminó, pero no se pudo guardar. Inténtalo de nuevo más tarde.');
         }
     };
 
     // ========== RESPIRACIÓN 4-7-8 PRO ==========
-    const exhale = () => {
-        setBreathingPhase('breathing-out');
-        setCurrentInstruction('😮‍💨 Exhala por la boca...');
-        let count = 8;
-        exhaleTimerRef.current = setInterval(() => {
-            setTimer(count);
-            setBreathingText('😮‍💨');
-            count--;
-            if (count < 0) {
-                clearInterval(exhaleTimerRef.current);
-                if (isBreathing) {
-                    setTimeout(breathingCycle, 500);
+    const breathingSteps = [
+        { phase: 'breathing-in', instruction: '🌬️ Inhala por la nariz...', emoji: '🌬️', seconds: 4 },
+        { phase: 'breathing-hold', instruction: '🧘 Retén el aire...', emoji: '🧘', seconds: 7 },
+        { phase: 'breathing-out', instruction: '😮‍💨 Exhala por la boca...', emoji: '😮‍💨', seconds: 8 }
+    ];
+
+    const showBreathingStep = (stepIndex) => {
+        const step = breathingSteps[stepIndex];
+        breathingStepRef.current = stepIndex;
+        breathingSecondsRef.current = step.seconds;
+        setBreathingPhase(step.phase);
+        setCurrentInstruction(step.instruction);
+        setBreathingText(step.emoji);
+        setTimer(step.seconds);
+    };
+
+    const startBreathing = async () => {
+        if (breathingIntervalRef.current || isStartingBreathingRef.current) return;
+        isStartingBreathingRef.current = true;
+        setIsStartingBreathing(true);
+        setBreathingError('');
+        try {
+            const response = await breathingAPI.createSession(newSession);
+            const sessionId = response.data.id;
+            sessionSecondsRef.current = response.data.duration_seconds;
+            setSessionSecondsRemaining(response.data.duration_seconds);
+            setBreathingSessions(sessions => [response.data, ...sessions]);
+            setIsBreathing(true);
+            showBreathingStep(0);
+            breathingIntervalRef.current = setInterval(() => {
+                if (sessionSecondsRef.current <= 1) {
+                    clearInterval(breathingIntervalRef.current);
+                    breathingIntervalRef.current = null;
+                    sessionSecondsRef.current = 0;
+                    setSessionSecondsRemaining(0);
+                    setIsBreathing(false);
+                    setBreathingPhase('');
+                    setBreathingText('');
+                    setTimer('');
+                    setCurrentInstruction('Sesión completada. Si quieres, registra cómo te sientes ahora.');
+                    handleCompleteSession(sessionId);
+                    return;
                 }
-            }
-        }, 1000);
-    };
-
-    const holdBreath = () => {
-        setBreathingPhase('breathing-hold');
-        setCurrentInstruction('🧘 Retén el aire...');
-        let count = 7;
-        holdTimerRef.current = setInterval(() => {
-            setTimer(count);
-            setBreathingText('🧘');
-            count--;
-            if (count < 0) {
-                clearInterval(holdTimerRef.current);
-                exhale();
-            }
-        }, 1000);
-    };
-
-    const breathingCycle = () => {
-        setBreathingPhase('breathing-in');
-        setCurrentInstruction('🌬️ Inhala por la nariz...');
-        let count = 4;
-        inhaleTimerRef.current = setInterval(() => {
-            setTimer(count);
-            setBreathingText('🌬️');
-            count--;
-            if (count < 0) {
-                clearInterval(inhaleTimerRef.current);
-                holdBreath();
-            }
-        }, 1000);
-    };
-
-    const startBreathing = () => {
-        setIsBreathing(true);
-        setBreathingText('🌬️');
-        breathingCycle();
+                sessionSecondsRef.current -= 1;
+                setSessionSecondsRemaining(sessionSecondsRef.current);
+                if (breathingSecondsRef.current > 1) {
+                    breathingSecondsRef.current -= 1;
+                    setTimer(breathingSecondsRef.current);
+                    return;
+                }
+                showBreathingStep((breathingStepRef.current + 1) % breathingSteps.length);
+            }, 1000);
+        } catch (error) {
+            console.error('Error iniciando sesión de respiración:', error);
+            setBreathingError('No se pudo iniciar la sesión. Comprueba tu conexión e inténtalo de nuevo.');
+        } finally {
+            isStartingBreathingRef.current = false;
+            setIsStartingBreathing(false);
+        }
     };
 
     const stopBreathing = () => {
+        if (breathingIntervalRef.current) clearInterval(breathingIntervalRef.current);
+        breathingIntervalRef.current = null;
+        sessionSecondsRef.current = 0;
+        setSessionSecondsRemaining(null);
         setIsBreathing(false);
         setBreathingPhase('');
         setCurrentInstruction('');
         setBreathingText('');
         setTimer('');
-        if (inhaleTimerRef.current) clearInterval(inhaleTimerRef.current);
-        if (holdTimerRef.current) clearInterval(holdTimerRef.current);
-        if (exhaleTimerRef.current) clearInterval(exhaleTimerRef.current);
     };
 
     // ========== INSIGHTS Y RECOMENDACIONES ==========
     const getRecommendation = () => {
         if (!statistics) return "Cargando recomendaciones...";
-        const avg = statistics.average_intensity || 0;
-        if (avg <= 3) return "Tu nivel de ansiedad es bajo. ¡Excelente trabajo! Continúa con tus hábitos saludables.";
-        if (avg <= 6) return "Tu ansiedad es moderada. Te recomendamos realizar ejercicios de respiración o salir a caminar.";
-        return "Tu ansiedad es alta. Considera descansar, respirar profundamente o hablar con un profesional.";
+        if (statistics.total_logs === 0 || statistics.average_intensity == null) {
+            return "Aún no hay registros suficientes para mostrar tendencias. Si quieres, registra cómo te sientes hoy.";
+        }
+        const avg = statistics.average_intensity;
+        if (avg <= 3) return "Tus registros muestran una intensidad promedio baja. Puedes seguir observando cómo cambia con el tiempo.";
+        if (avg <= 6) return "Tus registros muestran una intensidad promedio intermedia. Si te resulta útil, prueba una herramienta de apoyo y registra cómo te sientes después.";
+        return "Tus registros muestran una intensidad promedio elevada. Considera contactar a alguien de confianza o a un profesional de salud mental.";
     };
 
     const getInsights = () => {
         if (!statistics) return [];
+        if (statistics.total_logs === 0) {
+            return ["Aún no hay registros para mostrar patrones. Puedes empezar cuando quieras."];
+        }
         const insights = [];
-        if (statistics.average_intensity > 7) insights.push("⚠️ Tu ansiedad promedio ha sido alta.");
+        if (statistics.average_intensity != null && statistics.average_intensity > 7) {
+            insights.push("⚠️ Tus registros muestran una intensidad promedio elevada.");
+        }
         if (statistics.logs_this_week > 5) insights.push("📝 Has registrado tu estado emocional frecuentemente esta semana.");
         if (breathingSessions.filter(s => s.completed).length > 3) insights.push("🌬️ Has realizado varias sesiones de respiración. ¡Buen progreso!");
         if (insights.length === 0) insights.push("✨ ¡Sigue así! Mantén el hábito de registrar tu estado emocional.");
@@ -345,7 +387,7 @@ const formatDate = (date) => {
     // ========== EFECTOS ==========
     useEffect(() => {
         loadData();
-    }, []);
+    }, [loadData]);
 
     useEffect(() => {
         localStorage.setItem('darkMode', darkMode);
@@ -361,9 +403,7 @@ const formatDate = (date) => {
     // Limpiar timers al desmontar
     useEffect(() => {
         return () => {
-            if (inhaleTimerRef.current) clearInterval(inhaleTimerRef.current);
-            if (holdTimerRef.current) clearInterval(holdTimerRef.current);
-            if (exhaleTimerRef.current) clearInterval(exhaleTimerRef.current);
+            if (breathingIntervalRef.current) clearInterval(breathingIntervalRef.current);
         };
     }, []);
 
@@ -391,7 +431,7 @@ const formatDate = (date) => {
                     <h1 className="greeting">{greeting}, <span className="username">{user?.username || user?.email}</span>!</h1>
                     <div className="header-meta">
                         <span className="last-log">📅 Último registro: {getLastLogDate()}</span>
-                        <span className="total-logs">📊 {moodLogs.length} registros totales</span>
+                        <span className="total-logs">📊 {statistics?.total_logs ?? moodLogs.length} registros totales</span>
                     </div>
                 </div>
                 <div className="header-right">
@@ -402,29 +442,89 @@ const formatDate = (date) => {
                 </div>
             </header>
 
+            {/* BANNER DE CRISIS */}
+            {crisisDetected && (
+                <section style={{
+                    background: '#FFF3F3', border: '2px solid #E57373', borderRadius: '12px',
+                    padding: '16px', margin: '0 0 20px 0'
+                }}>
+                    <h3 style={{ color: '#C62828', margin: '0 0 8px 0' }}>🆘 Parece que estás pasando por un momento muy difícil</h3>
+                    <p style={{ margin: '0 0 8px 0' }}>No estás solo/a. Considera buscar apoyo ahora mismo:</p>
+                    <ul style={{ margin: '0 0 12px 20px' }}>
+                        <li><strong>Línea de la Vida (México):</strong> 800-911-2000 — gratuita, 24/7</li>
+                        <li><strong>Emergencias:</strong> 911</li>
+                    </ul>
+                    <button onClick={() => setShowCrisis(true)} style={{
+                        background: '#C62828', color: '#fff', border: 'none',
+                        padding: '10px 18px', borderRadius: '6px', cursor: 'pointer'
+                    }}>
+                        Ver recursos de ayuda
+                    </button>
+                </section>
+            )}
+
+            {showCrisis && (
+                <div style={{
+                    position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
+                }} onClick={() => setShowCrisis(false)}>
+                    <div style={{
+                        background: darkMode ? '#1e1e1e' : '#fff', color: darkMode ? '#e0e0e0' : '#1a1a2e',
+                        borderRadius: '12px', padding: '24px', maxWidth: '480px', width: '90%'
+                    }} onClick={(e) => e.stopPropagation()}>
+                        <h3 style={{ marginTop: 0 }}>🆘 Recursos de ayuda inmediata</h3>
+                        <p>Estos servicios son gratuitos y confidenciales:</p>
+                        <ul>
+                            <li><strong>Línea de la Vida:</strong> 800-911-2000 (24/7)</li>
+                            <li><strong>Emergencias:</strong> 911</li>
+                            <li><strong>Urgencias médicas:</strong> acude al hospital más cercano</li>
+                        </ul>
+                        <p style={{ color: '#999', fontSize: '0.9em' }}>
+                            Si sientes que puedes hacerte daño, por favor busca ayuda de inmediato. Mereces apoyo profesional.
+                        </p>
+                        <button onClick={() => setShowCrisis(false)} style={{
+                            background: '#4CAF50', color: '#fff', border: 'none',
+                            padding: '10px 20px', borderRadius: '6px', cursor: 'pointer', marginTop: '12px'
+                        }}>
+                            Entendido
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {/* KPI PRINCIPAL */}
             <section className="hero-kpi">
-                <div className="kpi-container">
-                    <div className="kpi-circle" style={{
-                        background: `conic-gradient(${obtenerColorBienestar()} 0deg, ${obtenerColorBienestar()} ${calcularBienestar() * 36}deg, #e2e8f0 ${calcularBienestar() * 36}deg, #e2e8f0 360deg)`
-                    }}>
-                        <div className="kpi-inner">
-                            <div className="kpi-score">{calcularBienestar()}</div>
-                            <div className="kpi-label">/ 10</div>
-                        </div>
+                {getAverageIntensity() === null ? (
+                    <div className="kpi-container">
+                        <h2 className="kpi-title">Aún no hay registros</h2>
+                        <p className="kpi-subtitle">Registra cómo te sientes para ver un promedio orientativo. Esto no es un diagnóstico.</p>
                     </div>
-                    <h2 className="kpi-title">Bienestar Emocional</h2>
-                    <p className="kpi-subtitle">
-                        {calcularBienestar() >= 7 ? "😊 Estado saludable" : 
-                         calcularBienestar() >= 4 ? "😐 Ansiedad moderada" : "😟 Ansiedad elevada"}
-                    </p>
-                </div>
+                ) : (
+                    <div className="kpi-container">
+                        <div className="kpi-circle" style={{
+                            background: `conic-gradient(${getIntensityColor(getAverageIntensity())} 0deg, ${getIntensityColor(getAverageIntensity())} ${getAverageIntensity() * 36}deg, #e2e8f0 ${getAverageIntensity() * 36}deg, #e2e8f0 360deg)`
+                        }}>
+                            <div className="kpi-inner">
+                                <div className="kpi-score">{getAverageIntensity()}</div>
+                                <div className="kpi-label">/ 10</div>
+                            </div>
+                        </div>
+                        <h2 className="kpi-title">Ansiedad registrada</h2>
+                        <p className="kpi-subtitle">Promedio de tus registros; no es una evaluación clínica.</p>
+                    </div>
+                )}
             </section>
+
+            {loadError && (
+                <div className="login-error" role="alert">
+                    {loadError} <button type="button" onClick={loadData}>Reintentar</button>
+                </div>
+            )}
 
             {/* RECOMENDACIÓN PERSONALIZADA */}
             <section className="recommendation-card">
                 <div className="rec-icon">💡</div>
-                <h3>Tu recomendación personalizada</h3>
+                <h3>Una idea para acompañarte</h3>
                 <p className="rec-text">{getRecommendation()}</p>
                 <div className="rec-actions">
                     <button className="btn-breathing" onClick={startBreathing}>
@@ -453,7 +553,7 @@ const formatDate = (date) => {
                 <h2 className="section-title">📊 Tu Progreso</h2>
                 <div className="stats-grid">
                     <StatCard icon="📝" title="Total Registros" value={statistics?.total_logs || 0} />
-                    <StatCard icon="📈" title="Ansiedad Promedio" value={statistics?.average_intensity?.toFixed(1) || 'N/A'} />
+                    <StatCard icon="📈" title="Promedio histórico (orientativo)" value={statistics?.average_intensity?.toFixed(1) || 'N/A'} />
                     <StatCard icon="📅" title="Esta Semana" value={statistics?.logs_this_week || 0} />
                     <StatCard icon="📆" title="Este Mes" value={statistics?.logs_this_month || 0} />
                 </div>
@@ -464,16 +564,17 @@ const formatDate = (date) => {
                 <h2 className="section-title">🗓️ Mapa Emocional (últimos 30 días)</h2>
                 <div className="heatmap-container">
                     <div className="heatmap-grid">
-                        {generateHeatmapData().slice(-30).map((day, i) => {
+                        {generateHeatmapData().map((day, i) => {
                             let color = "#10b981";
-                            if (day.avg > 6) color = "#ef4444";
+                            if (day.avg === null) color = "#e5e7eb";
+                            else if (day.avg > 6) color = "#ef4444";
                             else if (day.avg > 3) color = "#f59e0b";
                             return (
                                 <div
                                     key={`${day.date}-${i}`}
                                     className="heatmap-day"
                                     style={{ backgroundColor: color }}
-                                    title={`${day.date}: ansiedad ${day.avg.toFixed(1)}/10`}
+                                    title={day.avg === null ? `${day.date}: sin registro` : `${day.date}: intensidad ${day.avg.toFixed(1)}/10`}
                                 />
                             );
                         })}
@@ -503,7 +604,7 @@ const formatDate = (date) => {
                             <CartesianGrid strokeDasharray="3 3" vertical={false} />
                             <XAxis dataKey="date" axisLine={false} tickLine={false} />
                             <YAxis domain={[0, 10]} axisLine={false} tickLine={false} />
-                            <Tooltip />
+                            <Tooltip formatter={(value) => [`${value}/10`, 'Promedio diario']} />
                             <Line 
                                 type="monotone" 
                                 dataKey="intensity" 
@@ -522,7 +623,7 @@ const formatDate = (date) => {
                 <div className="section-header">
                     <h2>📝 Registro de Estado de Ánimo</h2>
                     <div className="section-actions">
-                        <button onClick={() => exportToCSV(moodLogs)} className="btn-export">📤 Exportar</button>
+                        <button onClick={() => exportToCSV(moodLogs)} className="btn-export" disabled={moodLogs.length === 0}>📤 Exportar</button>
                         <button onClick={() => setShowForm(!showForm)} className="btn-add">
                             {showForm ? '❌ Cancelar' : '+ Nuevo'}
                         </button>
@@ -531,40 +632,49 @@ const formatDate = (date) => {
 
                 {showForm && (
                     <form onSubmit={handleCreateMoodLog} className="mood-form">
+                        {moodFormError && <p className="login-error" role="alert">{moodFormError}</p>}
                         <div className="form-group">
-                            <label>Intensidad de Ansiedad (1-10)</label>
+                            <label htmlFor="mood-intensity">Intensidad que sientes ahora (1-10)</label>
                             <input
+                                id="mood-intensity"
                                 type="number"
                                 min="1"
                                 max="10"
+                                step="1"
                                 value={newMood.intensity_level}
-                                onChange={(e) => setNewMood({ ...newMood, intensity_level: parseInt(e.target.value) })}
+                                onChange={(e) => setNewMood({ ...newMood, intensity_level: e.target.value === '' ? '' : Number(e.target.value) })}
                                 required
                             />
-                            <span className="intensity-badge" style={{ backgroundColor: getIntensityColor(newMood.intensity_level) }}>
-                                {getIntensityLabel(newMood.intensity_level)} {getMoodEmoji(newMood.intensity_level)}
-                            </span>
+                            {newMood.intensity_level >= 1 && newMood.intensity_level <= 10 && (
+                                <span className="intensity-badge" style={{ backgroundColor: getIntensityColor(newMood.intensity_level) }}>
+                                    {getIntensityLabel(newMood.intensity_level)} {getMoodEmoji(newMood.intensity_level)}
+                                </span>
+                            )}
                         </div>
                         <div className="form-group">
-                            <label>Contexto</label>
+                            <label htmlFor="mood-context">Contexto (opcional)</label>
                             <input
+                                id="mood-context"
                                 type="text"
-                                placeholder="Ej: Trabajo, Estudio, Descanso, Familia"
+                                maxLength="100"
+                                placeholder="Ej: estudio, trabajo, descanso"
                                 value={newMood.context}
                                 onChange={(e) => setNewMood({ ...newMood, context: e.target.value })}
                             />
                         </div>
                         <div className="form-group">
-                            <label>Notas</label>
+                            <label htmlFor="mood-notes">Notas (opcional, máximo 2000 caracteres)</label>
                             <textarea
-                                placeholder="Escribe tus pensamientos o lo que estás sintiendo..."
+                                id="mood-notes"
+                                maxLength="2000"
+                                placeholder="Solo comparte lo que te sientas cómodo guardando."
                                 value={newMood.notes}
                                 onChange={(e) => setNewMood({ ...newMood, notes: e.target.value })}
                                 rows="3"
                             />
                         </div>
-                        <button type="submit" className="submit-btn">
-                            {editingLog ? '✏️ Actualizar Registro' : '💾 Guardar Registro'}
+                        <button type="submit" className="submit-btn" disabled={isSavingMood}>
+                            {isSavingMood ? 'Guardando...' : editingLog ? '✏️ Actualizar Registro' : '💾 Guardar Registro'}
                         </button>
                     </form>
                 )}
@@ -631,9 +741,10 @@ const formatDate = (date) => {
                         </div>
                     </div>
                     
-                    <div className="breathing-text">
-                        {isBreathing ? currentInstruction : "Técnica 4-7-8 para reducir ansiedad"}
+                    <div className="breathing-text" role="status" aria-live="polite">
+                        {isBreathing ? currentInstruction : "Práctica opcional de respiración 4-7-8"}
                     </div>
+                    <p>Adapta el ritmo a tu comodidad. Si retener el aire o continuar te incomoda, detente y respira con naturalidad.</p>
 
                     {/* Indicadores de fase */}
                     <div className="breathing-phase-indicator">
@@ -647,9 +758,9 @@ const formatDate = (date) => {
                         <button 
                             className="btn-breathing-start"
                             onClick={startBreathing}
-                            disabled={isBreathing}
+                            disabled={isBreathing || isStartingBreathing}
                         >
-                            🧘 Iniciar 4-7-8
+                            {isStartingBreathing ? 'Preparando sesión...' : '🧘 Iniciar 4-7-8'}
                         </button>
                         {isBreathing && (
                             <button 
@@ -660,22 +771,27 @@ const formatDate = (date) => {
                             </button>
                         )}
                     </div>
+                    {isBreathing && (
+                        <p role="status">Tiempo restante de sesión: {sessionSecondsRemaining} segundos</p>
+                    )}
                 </div>
+                {breathingError && <p className="login-error" role="alert">{breathingError}</p>}
                 {showBreathingForm && (
-                    <form onSubmit={handleCreateBreathingSession} className="breathing-form">
+                    <form onSubmit={handleSaveBreathingSettings} className="breathing-form">
                         <div className="form-group">
-                            <label>Duración de la Sesión (segundos)</label>
+                            <label htmlFor="breathing-duration">Duración de la Sesión (segundos)</label>
                             <input
+                                id="breathing-duration"
                                 type="number"
                                 min="60"
                                 max="600"
                                 value={newSession.duration_seconds}
-                                onChange={(e) => setNewSession({ ...newSession, duration_seconds: parseInt(e.target.value) })}
+                                onChange={(e) => setNewSession({ ...newSession, duration_seconds: e.target.value === '' ? '' : Number(e.target.value) })}
                                 required
                             />
                             <small>⏱️ Recomendado: 180 segundos (3 minutos)</small>
                         </div>
-                        <button type="submit" className="submit-btn">✨ Crear Sesión</button>
+                        <button type="submit" className="submit-btn">Guardar duración</button>
                     </form>
                 )}
 
@@ -693,11 +809,15 @@ const formatDate = (date) => {
                                     <span className="session-date">{formatDate(session.created_at)}</span>
                                 </div>
                                 <span className={`session-status ${session.completed ? 'completed' : 'pending'}`}>
-                                    {session.completed ? '✅ Completada' : '⏳ Pendiente'}
+                                    {session.completed ? '✅ Completada' : '⏳ No completada'}
                                 </span>
-                                {!session.completed && (
-                                    <button onClick={() => handleCompleteSession(session.id)} className="complete-btn">
-                                        ✔️ Marcar Completada
+                                {session.id === sessionToRetry && (
+                                    <button
+                                        type="button"
+                                        className="complete-btn"
+                                        onClick={() => handleCompleteSession(session.id)}
+                                    >
+                                        Reintentar guardar
                                     </button>
                                 )}
                             </div>

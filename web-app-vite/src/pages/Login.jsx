@@ -33,9 +33,9 @@ function Login({ onLogin }) {
 
     const features = [
         { icon: '📊', title: 'Seguimiento emocional', desc: 'Registra tu estado de ánimo día a día y visualiza tu progreso.' },
-        { icon: '🌬️', title: 'Respiración guiada', desc: 'Ejercicios de respiración para reducir la ansiedad en minutos.' },
-        { icon: '💡', title: 'Insights personales', desc: 'Detecta patrones y contextos que generan mayor estrés.' },
-        { icon: '💚', title: 'Nivel de bienestar', desc: 'Tu puntuación de bienestar actualizada en tiempo real.' },
+        { icon: '🌬️', title: 'Respiración guiada', desc: 'Explora una práctica de respiración a tu propio ritmo.' },
+        { icon: '💡', title: 'Resumen personal', desc: 'Revisa los registros y contextos que hayas elegido compartir.' },
+        { icon: '💚', title: 'Seguimiento personal', desc: 'Consulta tu historial; las puntuaciones no son un diagnóstico.' },
     ];
 
     return (

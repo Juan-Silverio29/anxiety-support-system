@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { authAPI } from '../api/api';
+import { getApiErrorMessage } from '../utils/apiErrors';
 import './Register.css'; // Asegúrate de tener los estilos
 
 function Register() {
@@ -77,11 +78,9 @@ function Register() {
                 } 
             });
         } catch (err) {
-            const errorMessage = err.response?.data?.detail || 
-                               err.response?.data?.message || 
-                               err.response?.data?.error || 
-                               'Error en el registro. Inténtalo de nuevo.';
-            setErrors({ general: errorMessage });
+            setErrors({
+                general: getApiErrorMessage(err, 'Error en el registro. Inténtalo de nuevo.')
+            });
         } finally {
             setLoading(false);
         }
@@ -89,9 +88,9 @@ function Register() {
 
     const features = [
         { icon: '📊', title: 'Seguimiento emocional', desc: 'Registra tu estado de ánimo y ansiedad.' },
-        { icon: '🌬️', title: 'Respiración guiada', desc: 'Reduce ansiedad en minutos.' },
-        { icon: '💡', title: 'Insights inteligentes', desc: 'Detecta patrones emocionales.' },
-        { icon: '💚', title: 'Bienestar', desc: 'Monitoreo en tiempo real.' },
+        { icon: '🌬️', title: 'Respiración guiada', desc: 'Explora una práctica a tu propio ritmo.' },
+        { icon: '💡', title: 'Resumen personal', desc: 'Revisa tus registros a lo largo del tiempo.' },
+        { icon: '💚', title: 'Seguimiento', desc: 'Consulta tu historial; no es una evaluación clínica.' },
     ];
 
     return (
@@ -114,7 +113,7 @@ function Register() {
                 </div>
 
                 <div className="features-grid">
-                    {features.map((feature, index) => (
+                    {features.map((feature) => (
                         <div className="feature-card" key={feature.title}>
                             <div className="feature-icon" aria-hidden="true">
                                 {feature.icon}
@@ -147,6 +146,8 @@ function Register() {
                                 id="email"
                                 type="email"
                                 name="email"
+                                maxLength="255"
+                                autoComplete="email"
                                 className={errors.email ? 'error' : ''}
                                 placeholder="tu@correo.com"
                                 value={formData.email}
@@ -168,6 +169,9 @@ function Register() {
                                 id="username"
                                 type="text"
                                 name="username"
+                                minLength="3"
+                                maxLength="100"
+                                autoComplete="username"
                                 className={errors.username ? 'error' : ''}
                                 placeholder="juan123"
                                 value={formData.username}
@@ -189,6 +193,9 @@ function Register() {
                                 id="password"
                                 type="password"
                                 name="password"
+                                minLength="8"
+                                maxLength="256"
+                                autoComplete="new-password"
                                 className={errors.password ? 'error' : ''}
                                 placeholder="••••••••"
                                 value={formData.password}
@@ -210,6 +217,8 @@ function Register() {
                                 id="password_confirm"
                                 type="password"
                                 name="password_confirm"
+                                maxLength="256"
+                                autoComplete="new-password"
                                 className={errors.password_confirm ? 'error' : ''}
                                 placeholder="••••••••"
                                 value={formData.password_confirm}

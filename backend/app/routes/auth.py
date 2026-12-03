@@ -1,7 +1,8 @@
 # auth.py - Rutas de autenticación para el backend de FastAPI
 #routes/auth.py
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from datetime import timedelta
 from .. import models, schemas, auth, database
 from ..config import get_settings
@@ -14,6 +15,10 @@ def register(user: schemas.UserCreate, db: Session = Depends(database.get_db)):
     db_user = db.query(models.User).filter(models.User.email == user.email).first()
     if db_user:
         raise HTTPException(status_code=400, detail="Email ya registrado")
+
+    db_username = db.query(models.User).filter(models.User.username == user.username).first()
+    if db_username:
+        raise HTTPException(status_code=400, detail="Nombre de usuario ya registrado")
     
     db_user = models.User(
         email=user.email,
@@ -21,7 +26,14 @@ def register(user: schemas.UserCreate, db: Session = Depends(database.get_db)):
         hashed_password=auth.get_password_hash(user.password)
     )
     db.add(db_user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="El correo o nombre de usuario ya está registrado"
+        ) from error
     db.refresh(db_user)
     return db_user
 
@@ -38,7 +50,6 @@ def login(login_request: schemas.LoginRequest, db: Session = Depends(database.ge
     
     return {
         "access_token": access_token,
-        "refresh_token": "refresh_token_placeholder",
         "token_type": "bearer"
     }
 

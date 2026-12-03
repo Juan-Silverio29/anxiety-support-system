@@ -1,8 +1,8 @@
 # mood.py - Rutas para gestionar registros de estado de ánimo en el backend de FastAPI
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 from .. import models, schemas, auth, database
 
@@ -10,14 +10,17 @@ router = APIRouter(prefix="/api/mood", tags=["estado de ánimo"])
 
 @router.get("/", response_model=list[schemas.MoodLogResponse])
 def get_mood_logs(
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=500),
     current_user: models.User = Depends(auth.get_current_user),
     db: Session = Depends(database.get_db)
 ):
     return db.query(models.MoodLog).filter(
         models.MoodLog.user_id == current_user.id
-    ).order_by(models.MoodLog.timestamp.desc()).offset(skip).limit(limit).all()
+    ).order_by(
+        models.MoodLog.timestamp.desc(),
+        models.MoodLog.id.desc()
+    ).offset(skip).limit(limit).all()
 
 @router.post("/", response_model=schemas.MoodLogResponse)
 def create_mood_log(
@@ -46,8 +49,9 @@ def get_mood_statistics(
     total_logs = logs.count()
     avg_intensity = logs.with_entities(func.avg(models.MoodLog.intensity_level)).scalar()
 
-    week_ago = datetime.utcnow() - timedelta(days=7)
-    month_ago = datetime.utcnow() - timedelta(days=30)
+    now = datetime.now(timezone.utc)
+    week_ago = now - timedelta(days=7)
+    month_ago = now - timedelta(days=30)
 
     logs_this_week = logs.filter(models.MoodLog.timestamp >= week_ago).count()
     logs_this_month = logs.filter(models.MoodLog.timestamp >= month_ago).count()

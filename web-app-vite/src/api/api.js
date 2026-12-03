@@ -1,7 +1,7 @@
 // api.js
 import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
 const api = axios.create({
     baseURL: API_BASE_URL,
@@ -9,6 +9,19 @@ const api = axios.create({
         'Content-Type': 'application/json'
     }
 });
+
+const getAllPages = async (path) => {
+    const pageSize = 500;
+    const items = [];
+    let skip = 0;
+
+    while (true) {
+        const response = await api.get(path, { params: { skip, limit: pageSize } });
+        items.push(...response.data);
+        if (response.data.length < pageSize) return items;
+        skip += response.data.length;
+    }
+};
 
 // Interceptor para agregar token automáticamente
 api.interceptors.request.use((config) => {
@@ -46,7 +59,8 @@ export const authAPI = {
 
 // MOOD
 export const moodAPI = {
-    getLogs: () => api.get('/api/mood/'),
+    getLogs: (params) => api.get('/api/mood/', { params }),
+    getAllLogs: () => getAllPages('/api/mood/'),
     createLog: (moodLog) => api.post('/api/mood/', moodLog),
     getStatistics: () => api.get('/api/mood/statistics'),
     deleteLog: (id) => api.delete(`/api/mood/${id}`),
@@ -56,6 +70,7 @@ export const moodAPI = {
 // BREATHING
 export const breathingAPI = {
     getSessions: () => api.get('/api/breathing/'),
+    getAllSessions: () => getAllPages('/api/breathing/'),
     createSession: (data) => api.post('/api/breathing/', data),
     completeSession: (id) => api.post(`/api/breathing/${id}/complete`)
 };

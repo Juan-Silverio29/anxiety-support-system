@@ -30,7 +30,7 @@ function App() {
 
         try {
 
-            const response = await fetch("http://localhost:8000/api/auth/me", {
+            const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/auth/me`, {
                 headers: {
                     Authorization: `Bearer ${storedToken}`
                 }
@@ -47,7 +47,7 @@ function App() {
 
             localStorage.setItem("user", JSON.stringify(userData));
 
-        } catch (error) {
+        } catch {
 
             console.error("Token inválido o expirado");
 

@@ -1,17 +1,23 @@
 # schemas.py - Definición de esquemas de datos para el backend de FastAPI utilizando Pydantic
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
 # User Schemas
 class UserBase(BaseModel):
-    email: EmailStr
-    username: str
+    email: EmailStr = Field(..., max_length=255)
+    username: str = Field(..., min_length=3, max_length=100)
 
 class UserCreate(UserBase):
-    password: str = Field(..., min_length=8)
+    password: str = Field(..., min_length=8, max_length=256)
     password_confirm: str
+
+    @model_validator(mode="after")
+    def passwords_match(self):
+        if self.password != self.password_confirm:
+            raise ValueError("Las contraseñas no coinciden")
+        return self
 
 class UserResponse(BaseModel):
     id: UUID
@@ -25,21 +31,20 @@ class UserResponse(BaseModel):
 # Auth Schemas
 class Token(BaseModel):
     access_token: str
-    refresh_token: str
     token_type: str = "bearer"
 
 class TokenData(BaseModel):
     user_id: Optional[UUID] = None
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: EmailStr = Field(..., max_length=255)
     password: str
 
 # Mood Log Schemas
 class MoodLogBase(BaseModel):
     intensity_level: int = Field(..., ge=1, le=10)
-    context: Optional[str] = ""
-    notes: Optional[str] = ""
+    context: Optional[str] = Field(default="", max_length=100)
+    notes: Optional[str] = Field(default="", max_length=2000)
 
 class MoodLogCreate(MoodLogBase):
     pass
@@ -77,5 +82,5 @@ class BreathingSessionResponse(BreathingSessionBase):
 
 class MoodLogUpdate(BaseModel):
     intensity_level: Optional[int] = Field(None, ge=1, le=10)
-    context: Optional[str] = None
-    notes: Optional[str] = None
+    context: Optional[str] = Field(None, max_length=100)
+    notes: Optional[str] = Field(None, max_length=2000)
