@@ -2,9 +2,10 @@ import React, { useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { authAPI } from '../api/api';
 import { getApiErrorMessage } from '../utils/apiErrors';
+import GoogleAuthButton from './GoogleAuthButton';
 import './Register.css'; // Asegúrate de tener los estilos
 
-function Register() {
+function Register({ onLogin }) {
     const [formData, setFormData] = useState({
         email: '',
         username: '',
@@ -252,6 +253,8 @@ function Register() {
                             </span>
                         </button>
                     </form>
+
+                    <GoogleAuthButton onLogin={onLogin} />
 
                     <footer className="register-footer">
                         <p>

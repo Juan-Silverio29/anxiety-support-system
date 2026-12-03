@@ -519,3 +519,38 @@ input, textarea {
 body:has(.dashboard.dark) {
     background: #121212;
 }
+
+@media (max-width: 600px) {
+    .login-page {
+        min-height: 100svh;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .login-right {
+        min-height: 100svh;
+        padding: 24px 16px;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 460px;
+    }
+
+    .login-title {
+        font-size: clamp(1.65rem, 7vw, 2rem);
+    }
+
+    .login-subtitle {
+        margin-bottom: 1.5rem;
+    }
+
+    .login-form input {
+        min-height: 44px;
+        padding: 12px 14px;
+        font-size: 16px;
+    }
+
+    .login-btn {
+        min-height: 44px;
+    }
+}

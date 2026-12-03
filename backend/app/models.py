@@ -7,6 +7,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    JSON,
     String,
     Text,
     UniqueConstraint,
@@ -95,3 +96,49 @@ class SupportResource(Base):
     is_active = Column(Boolean, nullable=False, default=True, server_default="1")
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+class UserFeedback(Base):
+    __tablename__ = "user_feedback"
+
+    id = Column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    category = Column(String(60), nullable=False)
+    message = Column(Text, nullable=False)
+    contact_email = Column(String(255), nullable=True)
+    status = Column(String(20), nullable=False, default="pending", server_default="pending")
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class PulseSurvey(Base):
+    __tablename__ = "pulse_surveys"
+
+    id = Column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    question = Column(String(300), nullable=False)
+    options = Column(JSON, nullable=False)
+    is_active = Column(Boolean, nullable=False, default=True, server_default="true")
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    votes = relationship(
+        "PulseSurveyVote",
+        back_populates="survey",
+        cascade="all, delete-orphan",
+    )
+
+
+class PulseSurveyVote(Base):
+    __tablename__ = "pulse_survey_votes"
+    __table_args__ = (
+        UniqueConstraint("survey_id", "user_id", name="uq_pulse_survey_user_vote"),
+    )
+
+    id = Column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    survey_id = Column(
+        Uuid(as_uuid=True),
+        ForeignKey("pulse_surveys.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    user_id = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    answer = Column(String(100), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    survey = relationship("PulseSurvey", back_populates="votes")

@@ -14,7 +14,7 @@ Esta guía despliega el frontend Vite en Vercel y la API FastAPI en Railway con 
    ```
 
    Guarda el primer valor como `SECRET_KEY` y el segundo como `CONTACTS_ENCRYPTION_KEY` en el gestor de variables del hosting. No los reutilices desde el entorno local ni los guardes en el repositorio. Respalda la clave Fernet de forma segura: perderla impide descifrar los contactos existentes.
-4. Prepara una cuenta inicial con acceso al servidor y promuévela después del despliegue usando el comando de administración descrito en [README.md](./README.md). No conviertas el registro público en un mecanismo para crear administradores.
+4. Decide el correo de la única cuenta administradora. En Render configura `INITIAL_ADMIN_EMAIL` con ese correo. Registra primero esa cuenta normalmente, o define también `INITIAL_ADMIN_PASSWORD` para que el arranque la cree automáticamente. No conviertas el registro público en un mecanismo para crear administradores.
 
 ## Opción A: Railway para la API con SQLite persistente
 
@@ -96,10 +96,14 @@ Render Free usa almacenamiento efímero para los archivos del servicio y puede s
    | `SECRET_KEY` | Secreto aleatorio de producción |
    | `CONTACTS_ENCRYPTION_KEY` | Clave Fernet de producción, respaldada fuera del repositorio |
    | `ALLOWED_ORIGINS` | `https://<tu-proyecto>.vercel.app` (origen exacto de Vercel) |
+   | `GOOGLE_CLIENT_ID` | ID de cliente OAuth de Google (opcional; usa el mismo de Vercel) |
    | `AUTH_COOKIE_ENABLED` | `false` |
    | `AUTH_COOKIE_SECURE` | `true` |
+   | `INITIAL_ADMIN_EMAIL` | Correo exacto de la única cuenta administradora |
+   | `INITIAL_ADMIN_PASSWORD` | Opcional: contraseña de 8 a 256 caracteres, solo si el arranque debe crear esa cuenta |
 
    Con `APP_ENV=production`, el backend falla al iniciar si falta `DATABASE_URL`; no caerá silenciosamente a una base SQLite efímera. Las migraciones aditivas y las tablas se crean al iniciar la API; el catálogo de apoyo se siembra mediante SQLAlchemy, sin comandos exclusivos de SQLite.
+   `INITIAL_ADMIN_EMAIL` es la variable exacta que designa la cuenta única: el arranque promueve ese correo y degrada cualquier otro administrador activo. Si la cuenta todavía no existe, `INITIAL_ADMIN_PASSWORD` es necesaria para crearla; si ya la registraste, omite esa contraseña. Mantén ambas variables privadas y elimina `INITIAL_ADMIN_PASSWORD` de Render después de crear la cuenta. La base de datos también impide que se active un segundo administrador.
 4. Genera el dominio HTTPS del servicio y comprueba `/health`.
 
 ### 3. Frontend en Vercel
@@ -110,6 +114,7 @@ Importa el repositorio con **Root Directory** `web-app-vite`, build `npm run bui
 | --- | --- |
 | `VITE_API_BASE_URL` | `https://<dominio-api-render>` |
 | `VITE_AUTH_COOKIE_MODE` | `false` |
+| `VITE_GOOGLE_CLIENT_ID` | ID de cliente OAuth de Google (el mismo configurado en Render) |
 
 **Importante para `*.vercel.app` + `*.onrender.com`: deja `AUTH_COOKIE_ENABLED=false` en Render y `VITE_AUTH_COOKIE_MODE=false` en Vercel.** Deben coincidir: el frontend conserva el JWT como Bearer y lo envía en el encabezado `Authorization`, evitando depender de cookies cross-site que algunos navegadores bloquean. Añade el dominio exacto de Vercel a `ALLOWED_ORIGINS` en Render.
 
@@ -126,6 +131,29 @@ Este modo usa `localStorage`, por lo que un XSS podría leer el token. Trátalo 
 
 La aplicación debe servirse por HTTPS (excepto `localhost`). En Android, abre el sitio en un navegador compatible y selecciona **Instalar aplicación** o **Añadir a pantalla de inicio**. En iOS, usa Safari y selecciona **Compartir → Añadir a pantalla de inicio**. La PWA almacena sus recursos estáticos para la interfaz; no está diseñada para funcionar sin conexión ni guarda datos de la API en caché.
 
+En Android/Chrome, el botón **Instalar App** aparece cuando el navegador ofrece la instalación nativa. En iPhone, el botón muestra la guía de Safari **Compartir → Agregar a pantalla de inicio**. La opción de notificaciones depende del permiso y de que el navegador permita ejecutar la PWA; importa el archivo `.ics` al calendario si necesitas un recordatorio independiente de la aplicación.
+
+## Inicio de sesión con Google (opcional)
+
+1. En [Google Cloud Console](https://console.cloud.google.com/), selecciona o crea un proyecto y configura la pantalla de consentimiento OAuth. Añade como usuarios de prueba las cuentas que necesiten probar la integración mientras la aplicación esté en modo de prueba.
+2. En **APIs y servicios → Credenciales**, crea un **ID de cliente OAuth 2.0** de tipo **Aplicación web**.
+3. En **Orígenes autorizados de JavaScript**, agrega los orígenes exactos, sin rutas ni barras finales, por ejemplo:
+   - `http://localhost:5173` (y el puerto local que Vite indique, si es distinto).
+   - `https://<tu-proyecto>.vercel.app`.
+   - El origen HTTPS de producción si usas un dominio propio.
+
+   El flujo emergente usado por Google Identity Services no requiere una URL de redirección. Para dominios de preview de Vercel, autoriza cada origen de preview que vayas a probar.
+4. Copia el mismo **Client ID** (no el Client Secret) en las variables:
+
+   | Plataforma | Variable | Valor |
+   | --- | --- | --- |
+   | Render, API | `GOOGLE_CLIENT_ID` | Client ID de Google |
+   | Vercel, frontend | `VITE_GOOGLE_CLIENT_ID` | El mismo Client ID |
+
+   `VITE_GOOGLE_CLIENT_ID` se incorpora durante la compilación, así que vuelve a desplegar Vercel después de configurarla. El ID de cliente es público; nunca pongas un Client Secret en el frontend. Si no se define el ID en Vercel, los botones de Google no aparecen. El backend verifica la firma, audiencia y correo verificado del ID token antes de enlazar o crear una cuenta con rol `user`.
+
+Los recordatorios de notificación son voluntarios y se guardan en el navegador. La API de notificaciones no garantiza ejecutar una alerta con la app cerrada; para eso, descarga el `.ics` y confirma el evento recurrente en Google Calendar o Calendario de iOS.
+
 ## Variables de entorno
 
 | Variable | Obligatoria | Propósito |
@@ -139,7 +167,11 @@ La aplicación debe servirse por HTTPS (excepto `localhost`). En Android, abre e
 | `AUTH_COOKIE_SECURE` | Sí en producción | `true` para restringir la cookie a HTTPS. |
 | `AUTH_COOKIE_SAMESITE` | Sí en producción | `lax` para subdominios same-site; `none` solo para cross-site HTTPS, teniendo en cuenta el bloqueo de cookies de terceros. |
 | `AUTH_COOKIE_DOMAIN` | No | Opcional. Déjala sin definir para usar una cookie host-only. |
+| `INITIAL_ADMIN_EMAIL` | Recomendado en producción | Correo de la cuenta administradora única; al iniciar, el sistema garantiza su rol y desactiva otros administradores activos. |
+| `INITIAL_ADMIN_PASSWORD` | Solo para crear la cuenta automáticamente | Contraseña inicial (8–256 caracteres); se ignora para cuentas existentes y debe retirarse de Render después de crear la cuenta. |
+| `GOOGLE_CLIENT_ID` | No | ID de cliente OAuth esperado por el backend para validar ID tokens de Google. |
 | `VITE_API_BASE_URL` | Sí en hosting separado | URL HTTPS de la API; es configuración pública, no un secreto. |
 | `VITE_AUTH_COOKIE_MODE` | Sí | Debe coincidir con `AUTH_COOKIE_ENABLED`; usa `false` en `*.vercel.app` + `*.onrender.com`. |
+| `VITE_GOOGLE_CLIENT_ID` | No | Client ID público de Google usado por los botones en Login y Register; requiere recompilar Vercel. |
 
 El endpoint `/health` es una comprobación básica de disponibilidad, no una evaluación completa de la base de datos. Protege también los paneles de hosting y limita el acceso a los secretos y respaldos.

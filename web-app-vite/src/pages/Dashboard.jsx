@@ -6,11 +6,16 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { exportToCSV } from '../utils/exportData';
 import { getApiErrorMessage } from '../utils/apiErrors';
 import SupportResourcesDialog from './SupportResourcesDialog';
+import FeedbackAndPulse from './FeedbackAndPulse';
+import GroundingExercise from './GroundingExercise';
+import AmbientSoundControl from './AmbientSoundControl';
+import InstallAppPrompt from './InstallAppPrompt';
+import DailyInspirationAndReminders from './DailyInspirationAndReminders';
 import './Dashboard.css';
 
 const ELEVATED_AVERAGE_THRESHOLD = 6;
 
-function Dashboard({ user, onLogout }) {
+function Dashboard({ user, onLogout, installPrompt, onInstallPromptConsumed }) {
     const navigate = useNavigate();
     // ========== STATES ==========
     const [moodLogs, setMoodLogs] = useState([]);
@@ -30,6 +35,22 @@ function Dashboard({ user, onLogout }) {
     const [filter, setFilter] = useState("7days");
     const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
     const [showCrisis, setShowCrisis] = useState(false);
+    const breathingSectionRef = useRef(null);
+    const moodSectionRef = useRef(null);
+
+    const openSupportDialog = useCallback(() => setShowCrisis(true), []);
+    const closeSupportDialog = useCallback(() => setShowCrisis(false), []);
+    const focusBreathingSection = () => {
+        const section = breathingSectionRef.current;
+        if (!section) return;
+
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        section.scrollIntoView({
+            behavior: prefersReducedMotion ? 'auto' : 'smooth',
+            block: 'center'
+        });
+        section.focus({ preventScroll: true });
+    };
 
     // Protocolo de crisis: ansiedad >= 9 en alguno de los 3 últimos registros
     const crisisDetected = moodLogs.slice(0, 3).some(log => log.intensity_level >= 9);
@@ -252,6 +273,27 @@ function Dashboard({ user, onLogout }) {
         setShowForm(true);
     };
 
+    const handleGroundingReflection = (intensityLevel) => {
+        setEditingLog(null);
+        setNewMood({
+            intensity_level: intensityLevel,
+            context: 'Después del grounding 5-4-3-2-1',
+            notes: ''
+        });
+        setMoodFormError('');
+        setShowForm(true);
+        window.requestAnimationFrame(() => {
+            const section = moodSectionRef.current;
+            if (!section) return;
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            section.scrollIntoView({
+                behavior: prefersReducedMotion ? 'auto' : 'smooth',
+                block: 'start'
+            });
+            section.querySelector('#mood-intensity')?.focus({ preventScroll: true });
+        });
+    };
+
     // ========== CRUD Breathing Sessions ==========
     const handleSaveBreathingSettings = (e) => {
         e.preventDefault();
@@ -291,6 +333,7 @@ function Dashboard({ user, onLogout }) {
     };
 
     const startBreathing = async () => {
+        focusBreathingSection();
         if (breathingIntervalRef.current || isStartingBreathingRef.current) return;
         isStartingBreathingRef.current = true;
         setIsStartingBreathing(true);
@@ -446,6 +489,10 @@ function Dashboard({ user, onLogout }) {
                     <button onClick={() => setDarkMode(!darkMode)} className="theme-toggle" title="Cambiar tema">
                         {darkMode ? '☀️' : '🌙'}
                     </button>
+                    <InstallAppPrompt
+                        installPrompt={installPrompt}
+                        onInstallPromptConsumed={onInstallPromptConsumed}
+                    />
                     {user?.role === 'admin' && (
                         <button
                             type="button"
@@ -458,7 +505,7 @@ function Dashboard({ user, onLogout }) {
                     <button
                         type="button"
                         className="support-settings-btn"
-                        onClick={() => setShowCrisis(true)}
+                        onClick={openSupportDialog}
                         aria-haspopup="dialog"
                         aria-controls="support-resources-dialog"
                     >
@@ -476,7 +523,7 @@ function Dashboard({ user, onLogout }) {
                     <button
                         type="button"
                         className="support-alert__button"
-                        onClick={() => setShowCrisis(true)}
+                        onClick={openSupportDialog}
                         aria-haspopup="dialog"
                         aria-controls="support-resources-dialog"
                     >
@@ -485,12 +532,11 @@ function Dashboard({ user, onLogout }) {
                 </section>
             )}
 
-            {showCrisis && (
-                <SupportResourcesDialog
-                    darkMode={darkMode}
-                    onClose={() => setShowCrisis(false)}
-                />
-            )}
+            <SupportResourcesDialog
+                isOpen={showCrisis}
+                darkMode={darkMode}
+                onClose={closeSupportDialog}
+            />
 
             {/* KPI PRINCIPAL */}
             <section className="hero-kpi">
@@ -534,7 +580,7 @@ function Dashboard({ user, onLogout }) {
                         <button
                             type="button"
                             className="support-alert__button"
-                            onClick={() => setShowCrisis(true)}
+                            onClick={openSupportDialog}
                             aria-haspopup="dialog"
                             aria-controls="support-resources-dialog"
                         >
@@ -543,6 +589,8 @@ function Dashboard({ user, onLogout }) {
                     )}
                 </div>
             </section>
+
+            <DailyInspirationAndReminders userId={user?.id} />
 
             {/* INSIGHTS */}
             <section className="insights-section">
@@ -630,7 +678,7 @@ function Dashboard({ user, onLogout }) {
             </section>
 
             {/* FORMULARIO DE REGISTRO DE ÁNIMO */}
-            <section className="mood-tracker-section">
+            <section ref={moodSectionRef} className="mood-tracker-section">
                 <div className="section-header">
                     <h2>📝 Registro de Estado de Ánimo</h2>
                     <div className="section-actions">
@@ -733,58 +781,67 @@ function Dashboard({ user, onLogout }) {
             </section>
 
             {/* RESPIRACIÓN GUIADA 4-7-8 PRO */}
-            <section className="breathing-section">
+            <section
+                ref={breathingSectionRef}
+                className="breathing-section"
+                tabIndex={-1}
+                aria-labelledby="breathing-section-title"
+            >
                 <div className="section-header">
-                    <h2>🌬️ Respiración Guiada 4-7-8</h2>
+                    <h2 id="breathing-section-title">🌬️ Respiración Guiada 4-7-8</h2>
                     <button onClick={() => setShowBreathingForm(!showBreathingForm)} className="btn-add">
                         {showBreathingForm ? '❌ Cancelar' : '+ Sesión'}
                     </button>
                 </div>
 
-                {/* CÍRCULO ANIMADO 4-7-8 */}
-                <div className="breathing-container">
-                    <div className={`breathing-circle ${breathingPhase}`}>
-                        <div className="breathing-circle-inner">
-                            <div style={{ fontSize: '2rem' }}>{isBreathing ? breathingText : "🌬️"}</div>
-                            <div className="breathing-timer">
-                                {isBreathing ? timer : "4-7-8"}
+                <div className="calm-tools-grid">
+                    <GroundingExercise onRecordFeeling={handleGroundingReflection} />
+                    {/* CÍRCULO ANIMADO 4-7-8 */}
+                    <div className="breathing-container">
+                        <div className={`breathing-circle ${breathingPhase}`}>
+                            <div className="breathing-circle-inner">
+                                <div style={{ fontSize: '2rem' }}>{isBreathing ? breathingText : "🌬️"}</div>
+                                <div className="breathing-timer">
+                                    {isBreathing ? timer : "4-7-8"}
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    
-                    <div className="breathing-text" role="status" aria-live="polite">
-                        {isBreathing ? currentInstruction : "Práctica opcional de respiración 4-7-8"}
-                    </div>
-                    <p>Adapta el ritmo a tu comodidad. Si retener el aire o continuar te incomoda, detente y respira con naturalidad.</p>
 
-                    {/* Indicadores de fase */}
-                    <div className="breathing-phase-indicator">
-                        <div className={`phase-dot ${breathingPhase === 'breathing-in' ? 'active' : ''}`} title="Inhalar" />
-                        <div className={`phase-dot ${breathingPhase === 'breathing-hold' ? 'active' : ''}`} title="Retener" />
-                        <div className={`phase-dot ${breathingPhase === 'breathing-out' ? 'active' : ''}`} title="Exhalar" />
-                    </div>
-                    
-                    {/* BOTONES - Asegúrate que los className sean correctos */}
-                    <div className="breathing-controls">
-                        <button 
-                            className="btn-breathing-start"
-                            onClick={startBreathing}
-                            disabled={isBreathing || isStartingBreathing}
-                        >
-                            {isStartingBreathing ? 'Preparando sesión...' : '🧘 Iniciar 4-7-8'}
-                        </button>
-                        {isBreathing && (
+                        <div className="breathing-text" role="status" aria-live="polite">
+                            {isBreathing ? currentInstruction : "Práctica opcional de respiración 4-7-8"}
+                        </div>
+                        <p>Adapta el ritmo a tu comodidad. Si retener el aire o continuar te incomoda, detente y respira con naturalidad.</p>
+
+                        {/* Indicadores de fase */}
+                        <div className="breathing-phase-indicator">
+                            <div className={`phase-dot ${breathingPhase === 'breathing-in' ? 'active' : ''}`} title="Inhalar" />
+                            <div className={`phase-dot ${breathingPhase === 'breathing-hold' ? 'active' : ''}`} title="Retener" />
+                            <div className={`phase-dot ${breathingPhase === 'breathing-out' ? 'active' : ''}`} title="Exhalar" />
+                        </div>
+
+                        {/* BOTONES - Asegúrate que los className sean correctos */}
+                        <div className="breathing-controls">
                             <button 
-                                className="btn-breathing-stop"
-                                onClick={stopBreathing}
+                                className="btn-breathing-start"
+                                onClick={startBreathing}
+                                disabled={isBreathing || isStartingBreathing}
                             >
-                                ⏹️ Parar
+                                {isStartingBreathing ? 'Preparando sesión...' : '🧘 Iniciar 4-7-8'}
                             </button>
+                            {isBreathing && (
+                                <button
+                                    className="btn-breathing-stop"
+                                    onClick={stopBreathing}
+                                >
+                                    ⏹️ Parar
+                                </button>
+                            )}
+                        </div>
+                        <AmbientSoundControl />
+                        {isBreathing && (
+                            <p role="status">Tiempo restante de sesión: {sessionSecondsRemaining} segundos</p>
                         )}
                     </div>
-                    {isBreathing && (
-                        <p role="status">Tiempo restante de sesión: {sessionSecondsRemaining} segundos</p>
-                    )}
                 </div>
                 {breathingError && <p className="login-error" role="alert">{breathingError}</p>}
                 {showBreathingForm && (
@@ -836,6 +893,7 @@ function Dashboard({ user, onLogout }) {
                     )}
                 </div>
             </section>
+            <FeedbackAndPulse user={user} />
             {/* FOOTER */}
             <footer className="dashboard-footer">
                 <p>© 2024 Anxiety Support System - Monitoreo de Bienestar Emocional</p>

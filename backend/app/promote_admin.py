@@ -4,8 +4,10 @@ import sys
 from sqlalchemy import func
 
 from . import models
+from .config import get_settings
 from .database import Base, SessionLocal, engine
-from .migrations import migrate_schema
+from .migrations import migrate_feature_constraints, migrate_schema
+from .seed_data import _ensure_single_active_admin
 
 
 def main() -> int:
@@ -17,6 +19,13 @@ def main() -> int:
 
     migrate_schema(engine)
     Base.metadata.create_all(bind=engine)
+    settings = get_settings()
+    if (
+        settings.INITIAL_ADMIN_EMAIL is not None
+        and settings.INITIAL_ADMIN_EMAIL.lower() != args.email.lower()
+    ):
+        print("Solo la cuenta configurada en INITIAL_ADMIN_EMAIL puede ser administradora.")
+        return 1
 
     print(f"Se otorgará el rol de administrador a: {args.email}")
     if not sys.stdin.isatty():
@@ -39,13 +48,9 @@ def main() -> int:
         if not user.is_active:
             print("La cuenta está desactivada; actívala antes de promoverla.")
             return 1
-        if user.role == "admin":
-            print("La cuenta ya tiene rol de administrador.")
-            return 0
-
-        user.role = "admin"
-        db.commit()
-        print("Rol de administrador asignado.")
+        _ensure_single_active_admin(db, user.email, None)
+        migrate_feature_constraints(engine)
+        print("Rol de administrador asignado; las demás cuentas admin activas fueron restringidas.")
     return 0
 
 

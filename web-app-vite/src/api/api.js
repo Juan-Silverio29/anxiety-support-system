@@ -55,6 +55,7 @@ api.interceptors.response.use(
 // AUTH
 export const authAPI = {
     login: (credentials) => api.post('/api/auth/login', credentials),
+    googleLogin: (credential) => api.post('/api/auth/google', credential),
     register: (user) => api.post('/api/auth/register', user),
     getCurrentUser: () => api.get('/api/auth/me'),
     logout: () => api.post('/api/auth/logout')
@@ -71,6 +72,16 @@ export const supportResourcesAPI = {
     list: () => api.get('/api/support-resources/')
 };
 
+export const feedbackAPI = {
+    submit: (feedback) => api.post('/api/feedback/', feedback)
+};
+
+export const pulseSurveyAPI = {
+    getActive: () => api.get('/api/pulse-surveys/active'),
+    vote: (surveyId, answer) =>
+        api.post(`/api/pulse-surveys/${surveyId}/votes`, { answer })
+};
+
 export const adminAPI = {
     getMetrics: () => api.get('/api/admin/metrics'),
     getUsers: (params) => api.get('/api/admin/users', { params }),
@@ -81,7 +92,14 @@ export const adminAPI = {
     updateSupportResource: (id, resource) =>
         api.put(`/api/admin/support-resources/${id}`, resource),
     setSupportResourceStatus: (id, is_active) =>
-        api.patch(`/api/admin/support-resources/${id}/status`, { is_active })
+        api.patch(`/api/admin/support-resources/${id}/status`, { is_active }),
+    getFeedback: (params) => api.get('/api/admin/feedback/', { params }),
+    setFeedbackStatus: (id, status) =>
+        api.patch(`/api/admin/feedback/${id}/status`, { status }),
+    getPulseSurveys: () => api.get('/api/admin/pulse-surveys/'),
+    createPulseSurvey: (survey) => api.post('/api/admin/pulse-surveys/', survey),
+    setPulseSurveyStatus: (id, is_active) =>
+        api.patch(`/api/admin/pulse-surveys/${id}/status`, { is_active })
 };
 
 // MOOD

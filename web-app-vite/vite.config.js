@@ -7,6 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      devOptions: { enabled: false },
       includeAssets: ['icons/app-icon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
         id: '/',

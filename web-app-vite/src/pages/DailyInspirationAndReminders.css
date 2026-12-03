@@ -1,0 +1,185 @@
+.daily-inspiration {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.daily-inspiration__quote,
+.daily-inspiration__reminder {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid #dce7e4;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 5px 18px rgb(34 50 84 / 5%);
+}
+
+.daily-inspiration__quote {
+  color: #23483e;
+  background: linear-gradient(145deg, #f3fbf7, #fff);
+}
+
+.daily-inspiration__eyebrow {
+  margin: 0;
+  color: #176b58;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.daily-inspiration h2,
+.daily-inspiration h3,
+.daily-inspiration p {
+  margin: 0;
+}
+
+.daily-inspiration h2 {
+  font-size: 1.25rem;
+}
+
+.daily-inspiration h3 {
+  color: #24413a;
+  font-size: 1.05rem;
+}
+
+.daily-inspiration__quote blockquote {
+  display: flex;
+  align-items: center;
+  min-height: 5rem;
+  margin: 0.25rem 0;
+  color: #24413a;
+  font-family: Georgia, serif;
+  font-size: clamp(1.2rem, 2.4vw, 1.55rem);
+  line-height: 1.5;
+}
+
+.daily-inspiration__reminder > p {
+  color: #52635f;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.daily-inspiration__reminder label {
+  margin-top: 0.25rem;
+  color: #37465b;
+  font-weight: 650;
+}
+
+.daily-inspiration__reminder input[type="time"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.6rem;
+  color: #233047;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+
+.daily-inspiration__another,
+.daily-inspiration__enable,
+.daily-inspiration__disable,
+.daily-inspiration__calendar {
+  min-height: 44px;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #176b58;
+  border-radius: 0.65rem;
+  color: #fff;
+  background: #176b58;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.daily-inspiration__another,
+.daily-inspiration__disable {
+  justify-self: start;
+  color: #176b58;
+  background: #fff;
+}
+
+.daily-inspiration__enable:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.daily-inspiration__hint {
+  color: #64748b;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.daily-inspiration__status {
+  margin: 0;
+  color: #176b58;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.daily-inspiration :focus-visible {
+  outline: 3px solid #4f8cf7;
+  outline-offset: 3px;
+}
+
+.dashboard.dark .daily-inspiration__quote,
+.dashboard.dark .daily-inspiration__reminder {
+  border-color: #39445b;
+  color: #e0e0e0;
+  background: #1e1e2e;
+}
+
+.dashboard.dark .daily-inspiration__quote {
+  background: linear-gradient(145deg, #182b26, #1e1e2e);
+}
+
+.dashboard.dark .daily-inspiration h3,
+.dashboard.dark .daily-inspiration__quote blockquote,
+.dashboard.dark .daily-inspiration__reminder label {
+  color: #e0e0e0;
+}
+
+.dashboard.dark .daily-inspiration__reminder > p,
+.dashboard.dark .daily-inspiration__hint {
+  color: #b6c2d2;
+}
+
+.dashboard.dark .daily-inspiration__another,
+.dashboard.dark .daily-inspiration__disable {
+  border-color: #668078;
+  color: #e5e7eb;
+  background: #263a34;
+}
+
+.dashboard.dark .daily-inspiration__reminder input[type="time"] {
+  border-color: #526179;
+  color: #e0e0e0;
+  background: #25283a;
+}
+
+@media (max-width: 700px) {
+  .daily-inspiration {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 1rem 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .daily-inspiration__quote,
+  .daily-inspiration__reminder {
+    padding: 1rem;
+  }
+
+  .daily-inspiration__another,
+  .daily-inspiration__enable,
+  .daily-inspiration__disable,
+  .daily-inspiration__calendar {
+    width: 100%;
+    min-height: 44px;
+  }
+}

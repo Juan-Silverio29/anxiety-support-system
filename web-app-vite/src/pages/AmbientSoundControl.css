@@ -1,0 +1,92 @@
+.ambient-sound-control {
+  display: grid;
+  gap: 0.6rem;
+  width: min(100%, 28rem);
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(255 255 255 / 28%);
+  color: #fff;
+}
+
+.ambient-sound-control__description h3,
+.ambient-sound-control__description p {
+  margin: 0.25rem 0;
+}
+
+.ambient-sound-control__description h3 {
+  font-size: 1rem;
+}
+
+.ambient-sound-control__description p,
+.ambient-sound-control__status {
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.ambient-sound-control__toggle {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid rgb(255 255 255 / 60%);
+  border-radius: 0.7rem;
+  color: #fff;
+  background: rgb(255 255 255 / 13%);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ambient-sound-control__toggle:hover:not(:disabled) {
+  background: rgb(255 255 255 / 22%);
+}
+
+.ambient-sound-control__toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.ambient-sound-control__volume {
+  display: grid;
+  grid-template-columns: auto minmax(7rem, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.ambient-sound-control__volume input {
+  width: 100%;
+  min-height: 44px;
+  accent-color: #b7f4df;
+}
+
+.ambient-sound-control__status,
+.ambient-sound-control__error {
+  margin: 0;
+}
+
+.ambient-sound-control__error {
+  color: #ffe3e3;
+  font-size: 0.9rem;
+}
+
+.ambient-sound-control :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .ambient-sound-control {
+    width: 100%;
+  }
+
+  .ambient-sound-control__toggle {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .ambient-sound-control__volume {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+}

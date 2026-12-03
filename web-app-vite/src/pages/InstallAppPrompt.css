@@ -1,0 +1,80 @@
+.install-app-prompt {
+  position: relative;
+}
+
+.install-app-prompt__button,
+.install-app-prompt__dismiss {
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #b8d7ce;
+  border-radius: 0.7rem;
+  color: #175c4c;
+  background: #f1faf6;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.install-app-prompt__button:hover,
+.install-app-prompt__dismiss:hover {
+  background: #e4f4ed;
+}
+
+.install-app-prompt__guide {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid #cfe2dc;
+  border-radius: 0.85rem;
+  color: #24413a;
+  background: #fff;
+  box-shadow: 0 12px 30px rgb(15 23 42 / 16%);
+}
+
+.install-app-prompt__guide h2,
+.install-app-prompt__guide p {
+  margin: 0 0 0.45rem;
+}
+
+.install-app-prompt__guide h2 {
+  font-size: 1rem;
+}
+
+.install-app-prompt__guide p {
+  line-height: 1.5;
+}
+
+.install-app-prompt__dismiss {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+}
+
+.install-app-prompt__status {
+  margin: 0.4rem 0 0;
+  color: #175c4c;
+  font-size: 0.85rem;
+}
+
+.install-app-prompt :focus-visible {
+  outline: 3px solid #4f8cf7;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .install-app-prompt__button {
+    width: 100%;
+  }
+
+  .install-app-prompt__guide {
+    position: static;
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+}

@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AUTH_COOKIE_MODE, authAPI } from '../api/api';
+import GoogleAuthButton from './GoogleAuthButton';
 
 
 function Login({ onLogin }) {
@@ -99,6 +100,7 @@ function Login({ onLogin }) {
                             {loading ? 'Verificando...' : 'Iniciar Sesión →'}
                         </button>
                     </form>
+                    <GoogleAuthButton onLogin={onLogin} />
                     <p className="register-link">
                         ¿No tienes cuenta? <Link to="/register">Crear cuenta gratis</Link>
                     </p>

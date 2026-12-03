@@ -135,6 +135,22 @@ def set_user_status(
                     status_code=status.HTTP_409_CONFLICT,
                     detail="No se puede desactivar al último administrador activo.",
                 )
+    elif user.role == "admin" and not user.is_active:
+        active_admin_exists = (
+            db.query(models.User.id)
+            .filter(
+                models.User.role == "admin",
+                models.User.is_active.is_(True),
+                models.User.id != user.id,
+            )
+            .first()
+            is not None
+        )
+        if active_admin_exists:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Solo puede haber un administrador activo a la vez.",
+            )
 
     user.is_active = status_update.is_active
     db.commit()

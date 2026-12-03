@@ -1,5 +1,5 @@
 // App.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./pages/Login";
@@ -19,6 +19,8 @@ function App() {
     );
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [installPrompt, setInstallPrompt] = useState(null);
+    const clearInstallPrompt = useCallback(() => setInstallPrompt(null), []);
 
     // Cargar usuario si existe token
     useEffect(() => {
@@ -64,6 +66,15 @@ function App() {
 
     initializeAuth();
 
+    }, []);
+
+    useEffect(() => {
+        const handleBeforeInstallPrompt = (event) => {
+            event.preventDefault();
+            setInstallPrompt(event);
+        };
+        window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+        return () => window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
     }, []);
 
     // LOGIN
@@ -129,7 +140,7 @@ function App() {
                     element={
                         token
                             ? <Navigate to="/dashboard" />
-                            : <Register />
+                            : <Register onLogin={handleLogin} />
                     }
                 />
 
@@ -138,7 +149,14 @@ function App() {
                     path="/dashboard"
                     element={
                         token
-                            ? <Dashboard user={user} onLogout={handleLogout} />
+                            ? (
+                                <Dashboard
+                                    user={user}
+                                    onLogout={handleLogout}
+                                    installPrompt={installPrompt}
+                                    onInstallPromptConsumed={clearInstallPrompt}
+                                />
+                            )
                             : <Navigate to="/login" />
                     }
                 />

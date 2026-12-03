@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminAPI } from '../api/api';
 import { getApiErrorMessage } from '../utils/apiErrors';
+import AdminFeedbackInbox from './AdminFeedbackInbox';
+import AdminPulseSurveys from './AdminPulseSurveys';
 import './AdminDashboard.css';
 
 const EMPTY_RESOURCE = {
@@ -442,6 +444,9 @@ function AdminDashboard({ user, onLogout }) {
                             </table>
                         </div>
                     </section>
+
+                    <AdminFeedbackInbox />
+                    <AdminPulseSurveys />
                 </>
             )}
         </main>

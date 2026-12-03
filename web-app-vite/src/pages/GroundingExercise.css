@@ -1,0 +1,260 @@
+.grounding-exercise {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid #dce7e4;
+  border-radius: 1.25rem;
+  color: #233047;
+  background: #f7fbf9;
+}
+
+.grounding-exercise__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.grounding-exercise__heading h3,
+.grounding-exercise__heading p {
+  margin: 0.25rem 0;
+}
+
+.grounding-exercise__heading h3 {
+  font-size: 1.2rem;
+}
+
+.grounding-exercise__heading > div > p:last-child {
+  color: #52635f;
+  line-height: 1.45;
+}
+
+.grounding-exercise__eyebrow {
+  color: #176b58;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.grounding-exercise__start,
+.grounding-exercise__close,
+.grounding-exercise__back,
+.grounding-exercise__next {
+  min-height: 44px;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #176b58;
+  border-radius: 0.7rem;
+  color: #fff;
+  background: #176b58;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.grounding-exercise__close,
+.grounding-exercise__back {
+  border-color: #9aaca7;
+  color: #24413a;
+  background: #fff;
+}
+
+.grounding-exercise__panel {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #dce7e4;
+}
+
+.grounding-exercise__progress {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dce7e4;
+}
+
+.grounding-exercise__progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #23836c;
+  transition: width 180ms ease;
+}
+
+.grounding-exercise__step-count,
+.grounding-exercise__selection {
+  margin: 0;
+  color: #52635f;
+  font-size: 0.9rem;
+}
+
+.grounding-exercise__step {
+  text-align: center;
+}
+
+.grounding-exercise__step h4,
+.grounding-exercise__step p,
+.grounding-exercise__complete h4,
+.grounding-exercise__complete p {
+  margin: 0.35rem 0;
+}
+
+.grounding-exercise__step h4 {
+  font-size: 1.1rem;
+}
+
+.grounding-exercise__step p,
+.grounding-exercise__complete p {
+  color: #52635f;
+  line-height: 1.5;
+}
+
+.grounding-exercise__icon {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 2rem;
+}
+
+.grounding-exercise__targets {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+.grounding-exercise__target {
+  width: 100%;
+  min-width: 44px;
+  max-width: 60px;
+  min-height: 52px;
+  aspect-ratio: 1;
+  border: 2px solid #a9c5ba;
+  border-radius: 50%;
+  color: #176b58;
+  background: #fff;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.grounding-exercise__target.is-selected {
+  border-color: #176b58;
+  color: #fff;
+  background: #23836c;
+}
+
+.grounding-exercise__target:hover {
+  transform: translateY(-2px);
+}
+
+.grounding-exercise__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.grounding-exercise__next:disabled {
+  border-color: #a9c5ba;
+  background: #a9c5ba;
+  cursor: not-allowed;
+}
+
+.grounding-exercise__complete {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.grounding-exercise__complete > span {
+  font-size: 2rem;
+}
+
+.grounding-exercise__complete label {
+  margin-top: 0.4rem;
+  font-weight: 650;
+}
+
+.grounding-exercise__feeling {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.grounding-exercise__feeling input {
+  flex: 1;
+  min-height: 44px;
+  accent-color: #23836c;
+}
+
+.grounding-exercise__feeling output {
+  min-width: 3rem;
+  color: #176b58;
+  font-weight: 700;
+  text-align: right;
+}
+
+.grounding-exercise__privacy {
+  font-size: 0.87rem;
+}
+
+.grounding-exercise :focus-visible {
+  outline: 3px solid #4f8cf7;
+  outline-offset: 3px;
+}
+
+.dashboard.dark .grounding-exercise {
+  border-color: #3b5a52;
+  color: #e5e7eb;
+  background: #182b26;
+}
+
+.dashboard.dark .grounding-exercise__heading > div > p:last-child,
+.dashboard.dark .grounding-exercise__step p,
+.dashboard.dark .grounding-exercise__complete p,
+.dashboard.dark .grounding-exercise__step-count,
+.dashboard.dark .grounding-exercise__selection {
+  color: #cbd5d1;
+}
+
+.dashboard.dark .grounding-exercise__panel {
+  border-color: #3b5a52;
+}
+
+.dashboard.dark .grounding-exercise__close,
+.dashboard.dark .grounding-exercise__back,
+.dashboard.dark .grounding-exercise__target {
+  border-color: #668078;
+  color: #e5e7eb;
+  background: #263a34;
+}
+
+.dashboard.dark .grounding-exercise__target.is-selected {
+  border-color: #6ee7c2;
+  background: #176b58;
+}
+
+@media (max-width: 600px) {
+  .grounding-exercise {
+    padding: 1rem;
+  }
+
+  .grounding-exercise__heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .grounding-exercise__start,
+  .grounding-exercise__close,
+  .grounding-exercise__actions > button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .grounding-exercise__targets {
+    gap: 0.35rem;
+  }
+}

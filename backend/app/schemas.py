@@ -48,6 +48,9 @@ class LoginRequest(BaseModel):
     email: EmailStr = Field(..., max_length=255)
     password: str
 
+class GoogleAuthRequest(BaseModel):
+    credential: str = Field(..., min_length=1, max_length=8192)
+
 # Mood Log Schemas
 class MoodLogBase(BaseModel):
     intensity_level: int = Field(..., ge=1, le=10)
@@ -201,3 +204,119 @@ class SupportResourceResponse(BaseModel):
 
 class SupportResourceStatusUpdate(BaseModel):
     is_active: bool
+
+
+FeedbackCategory = Literal[
+    "Sugerencia de mejora",
+    "Reportar un problema",
+    "Comentario general",
+]
+FeedbackStatus = Literal["pending", "reviewed", "resolved"]
+
+
+class FeedbackCreate(BaseModel):
+    category: FeedbackCategory
+    message: str = Field(..., min_length=10, max_length=2000)
+    contact_email: Optional[EmailStr] = None
+
+    @field_validator("message")
+    @classmethod
+    def trim_feedback_message(cls, value: str):
+        value = value.strip()
+        if len(value) < 10:
+            raise ValueError("Escribe al menos 10 caracteres.")
+        return value
+
+
+class FeedbackReceipt(BaseModel):
+    id: UUID
+    created_at: datetime
+
+
+class AdminFeedbackResponse(BaseModel):
+    id: UUID
+    category: FeedbackCategory
+    message: str
+    contact_email: Optional[EmailStr]
+    status: FeedbackStatus
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class AdminFeedbackPage(BaseModel):
+    items: list[AdminFeedbackResponse]
+    total: int
+    skip: int
+    limit: int
+
+
+class FeedbackStatusUpdate(BaseModel):
+    status: FeedbackStatus
+
+
+class PulseSurveyCreate(BaseModel):
+    question: str = Field(..., min_length=8, max_length=300)
+    options: list[str] = Field(..., min_length=2, max_length=6)
+
+    @field_validator("question")
+    @classmethod
+    def trim_survey_question(cls, value: str):
+        value = value.strip()
+        if len(value) < 8:
+            raise ValueError("Escribe una pregunta de al menos 8 caracteres.")
+        return value
+
+    @field_validator("options")
+    @classmethod
+    def normalize_survey_options(cls, values: list[str]):
+        normalized = [value.strip() for value in values]
+        if any(not value or len(value) > 100 for value in normalized):
+            raise ValueError("Cada opción debe contener entre 1 y 100 caracteres.")
+        if len({value.casefold() for value in normalized}) != len(normalized):
+            raise ValueError("Las opciones deben ser distintas.")
+        return normalized
+
+
+class PulseSurveyStatusUpdate(BaseModel):
+    is_active: bool
+
+
+class PulseSurveyVoteCreate(BaseModel):
+    answer: str = Field(..., min_length=1, max_length=100)
+
+    @field_validator("answer")
+    @classmethod
+    def trim_survey_answer(cls, value: str):
+        value = value.strip()
+        if not value:
+            raise ValueError("Selecciona una opción.")
+        return value
+
+
+class PulseSurveyUserResponse(BaseModel):
+    id: UUID
+    question: str
+    options: list[str]
+    has_voted: bool
+
+
+class PulseSurveyVoteReceipt(BaseModel):
+    recorded: bool
+
+
+class PulseSurveyResult(BaseModel):
+    option: str
+    votes: int
+    percentage: float
+
+
+class AdminPulseSurveyResponse(BaseModel):
+    id: UUID
+    question: str
+    options: list[str]
+    is_active: bool
+    created_at: datetime
+    total_votes: int
+    results: list[PulseSurveyResult]

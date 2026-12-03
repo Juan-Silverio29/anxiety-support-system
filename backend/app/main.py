@@ -6,13 +6,24 @@ from fastapi.responses import JSONResponse
 from .database import engine
 from . import models
 from .config import get_settings
-from .migrations import migrate_schema
-from .seed_data import seed_default_support_resources
-from .routes import admin, auth, breathing, mood, support_resources, trusted_contacts
+from .migrations import migrate_feature_constraints, migrate_schema
+from .seed_data import ensure_initial_admin, seed_default_support_resources
+from .routes import (
+    admin,
+    auth,
+    breathing,
+    feedback,
+    mood,
+    pulse_surveys,
+    support_resources,
+    trusted_contacts,
+)
 
 migrate_schema(engine)
 models.Base.metadata.create_all(bind=engine)
 seed_default_support_resources()
+ensure_initial_admin()
+migrate_feature_constraints(engine)
 
 app = FastAPI(title="Anxiety Monitoring API")
 
@@ -53,6 +64,10 @@ app.include_router(breathing.router)
 app.include_router(trusted_contacts.router)
 app.include_router(admin.router)
 app.include_router(support_resources.router)
+app.include_router(feedback.user_router)
+app.include_router(feedback.admin_router)
+app.include_router(pulse_surveys.user_router)
+app.include_router(pulse_surveys.admin_router)
 
 @app.get("/")
 def home():

@@ -253,4 +253,36 @@
   .trusted-contacts-panel__header {
     flex-direction: column;
   }
+
+  .trusted-contact-card,
+  .trusted-contact-form,
+  .trusted-contact-confirmation {
+    min-width: 0;
+  }
+
+  .trusted-contact-card__details,
+  .trusted-contact-card__details p {
+    overflow-wrap: anywhere;
+  }
+
+  .trusted-contact-card__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .trusted-contact-card__actions > *,
+  .trusted-contact-form button,
+  .trusted-contact-confirmation button,
+  .trusted-contacts-panel__status button,
+  .trusted-contacts-panel__error button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .trusted-contact-form input,
+  .trusted-contact-form textarea,
+  .trusted-contact-confirmation textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
 }

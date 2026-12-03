@@ -12,6 +12,21 @@ const EMPTY_CONTACT = {
 
 const DEFAULT_MESSAGE = 'Hola, hoy estoy pasando por un día difícil y me gustaría hablar un momento.';
 
+const isTrustedContact = (contact) => (
+    contact !== null
+    && typeof contact === 'object'
+    && typeof contact.id === 'string'
+    && typeof contact.slot === 'number'
+    && typeof contact.name === 'string'
+    && typeof contact.relationship === 'string'
+    && typeof contact.phone === 'string'
+    && (
+        typeof contact.note === 'string'
+        || contact.note === null
+        || typeof contact.note === 'undefined'
+    )
+);
+
 function TrustedContactsPanel() {
     const [contacts, setContacts] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -34,7 +49,20 @@ function TrustedContactsPanel() {
 
         trustedContactsAPI.list()
             .then(({ data }) => {
-                if (active) setContacts(data);
+                if (!active) return;
+
+                const receivedContacts = Array.isArray(data) ? data : [];
+                const validContacts = receivedContacts
+                    .filter(isTrustedContact)
+                    .map((contact) => ({
+                        ...contact,
+                        note: typeof contact.note === 'string' ? contact.note : ''
+                    }));
+                setContacts(validContacts);
+
+                if (!Array.isArray(data) || validContacts.length !== receivedContacts.length) {
+                    setRequestError('La respuesta de contactos no tuvo el formato esperado. Inténtalo de nuevo.');
+                }
             })
             .catch((error) => {
                 if (active) {
@@ -135,17 +163,21 @@ function TrustedContactsPanel() {
         setMessage(DEFAULT_MESSAGE);
     };
 
+    const safeContacts = Array.isArray(contacts)
+        ? contacts.filter(isTrustedContact)
+        : [];
+
     return (
         <section className="trusted-contacts-panel" aria-labelledby="trusted-contacts-title">
             <header className="trusted-contacts-panel__header">
                 <div>
-                    <h3 id="trusted-contacts-title">Contactos de confianza ({contacts.length}/3)</h3>
+                    <h3 id="trusted-contacts-title">Contactos de confianza ({safeContacts.length}/3)</h3>
                     <p>
                         Es totalmente opcional. Tus datos se guardan cifrados y vinculados a tu cuenta;
                         nadie será contactado automáticamente.
                     </p>
                 </div>
-                {!loading && contacts.length < 3 && !formOpen && (
+                {!loading && safeContacts.length < 3 && !formOpen && (
                     <button
                         type="button"
                         className="trusted-contact-button trusted-contact-button--primary"
@@ -176,7 +208,7 @@ function TrustedContactsPanel() {
 
             {loading ? (
                 <p role="status" aria-live="polite">Cargando contactos…</p>
-            ) : contacts.length === 0 && !formOpen ? (
+            ) : safeContacts.length === 0 && !formOpen ? (
                 <div className="trusted-contacts-panel__empty">
                     <p>Aún no has agregado a nadie. Puedes hacerlo ahora o dejarlo para después.</p>
                     <button
@@ -190,7 +222,7 @@ function TrustedContactsPanel() {
                 </div>
             ) : (
                 <ul className="trusted-contact-list">
-                    {contacts.map((contact) => {
+                    {safeContacts.map((contact) => {
                         const action = pendingAction?.contactId === contact.id ? pendingAction.kind : null;
                         const phoneDigits = contact.phone.replace(/\D/g, '');
                         const whatsappUrl = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(message.trim())}`;
