@@ -1,10 +1,12 @@
 // api.js
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+export const AUTH_COOKIE_MODE = import.meta.env.VITE_AUTH_COOKIE_MODE === 'true';
 
 const api = axios.create({
     baseURL: API_BASE_URL,
+    withCredentials: AUTH_COOKIE_MODE,
     headers: {
         'Content-Type': 'application/json'
     }
@@ -25,7 +27,7 @@ const getAllPages = async (path) => {
 
 // Interceptor para agregar token automáticamente
 api.interceptors.request.use((config) => {
-    const token = localStorage.getItem('access_token');
+    const token = AUTH_COOKIE_MODE ? null : localStorage.getItem('access_token');
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
@@ -38,11 +40,11 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
 
-    if (error.response && error.response.status === 401) {
-
-      localStorage.removeItem("access_token")
-      window.location.href = "/login"
-
+    if (error.response?.status === 401) {
+      localStorage.removeItem('access_token');
+      const authEndpoint = ['/api/auth/me', '/api/auth/login', '/api/auth/logout']
+        .includes(error.config?.url);
+      if (!authEndpoint) window.location.href = '/login';
     }
 
     return Promise.reject(error)
@@ -54,7 +56,32 @@ api.interceptors.response.use(
 export const authAPI = {
     login: (credentials) => api.post('/api/auth/login', credentials),
     register: (user) => api.post('/api/auth/register', user),
-    getCurrentUser: () => api.get('/api/auth/me')
+    getCurrentUser: () => api.get('/api/auth/me'),
+    logout: () => api.post('/api/auth/logout')
+};
+
+export const trustedContactsAPI = {
+    list: () => api.get('/api/trusted-contacts/'),
+    create: (contact) => api.post('/api/trusted-contacts/', contact),
+    update: (id, contact) => api.put(`/api/trusted-contacts/${id}`, contact),
+    delete: (id) => api.delete(`/api/trusted-contacts/${id}`)
+};
+
+export const supportResourcesAPI = {
+    list: () => api.get('/api/support-resources/')
+};
+
+export const adminAPI = {
+    getMetrics: () => api.get('/api/admin/metrics'),
+    getUsers: (params) => api.get('/api/admin/users', { params }),
+    setUserStatus: (id, is_active) =>
+        api.patch(`/api/admin/users/${id}/status`, { is_active }),
+    getSupportResources: () => api.get('/api/admin/support-resources'),
+    createSupportResource: (resource) => api.post('/api/admin/support-resources', resource),
+    updateSupportResource: (id, resource) =>
+        api.put(`/api/admin/support-resources/${id}`, resource),
+    setSupportResourceStatus: (id, is_active) =>
+        api.patch(`/api/admin/support-resources/${id}/status`, { is_active })
 };
 
 // MOOD

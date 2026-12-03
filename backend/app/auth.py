@@ -8,7 +8,7 @@ import hashlib
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 
 from sqlalchemy.orm import Session
@@ -21,7 +21,7 @@ settings = get_settings()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # Configuración OAuth2
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
 # Verificar contraseña
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -70,7 +70,8 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
 
 # Obtener usuario actual desde el token
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    request: Request,
+    token: Optional[str] = Depends(oauth2_scheme),
     db: Session = Depends(database.get_db)
 ) -> models.User:
 
@@ -80,9 +81,15 @@ def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
 
+    credential = token
+    if credential is None and settings.AUTH_COOKIE_ENABLED:
+        credential = request.cookies.get(settings.AUTH_COOKIE_NAME)
+    if credential is None:
+        raise credentials_exception
+
     try:
         payload = jwt.decode(
-            token,
+            credential,
             settings.SECRET_KEY,
             algorithms=[settings.ALGORITHM]
         )
@@ -100,18 +107,18 @@ def get_current_user(
 
     user = db.query(models.User).filter(models.User.id == user_id).first()
 
-    if user is None:
+    if user is None or not user.is_active:
         raise credentials_exception
 
     return user
 
 
-# Verificar que el usuario esté activo
-def get_current_active_user(
+def require_admin(
     current_user: models.User = Depends(get_current_user)
 ) -> models.User:
-
-    if not current_user.is_active:
-        raise HTTPException(status_code=400, detail="Inactive user")
-
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Se requieren permisos de administrador",
+        )
     return current_user

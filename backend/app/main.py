@@ -1,47 +1,64 @@
 #main
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .database import engine
 from . import models
-from .routes import auth, mood, breathing
+from .config import get_settings
+from .migrations import migrate_schema
+from .seed_data import seed_default_support_resources
+from .routes import admin, auth, breathing, mood, support_resources, trusted_contacts
 
+migrate_schema(engine)
 models.Base.metadata.create_all(bind=engine)
+seed_default_support_resources()
 
 app = FastAPI(title="Anxiety Monitoring API")
 
-# CORS (permite conexión con React)
-# En desarrollo se permiten puertos locales de Vite/CRA (5173-5175, 3000).
-# En producción, definir CORS_ORIGINS en .env separados por comas.
-import os
-
-_default_origins = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:5174",
-    "http://127.0.0.1:5174",
-    "http://localhost:5175",
-    "http://127.0.0.1:5175",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
+settings = get_settings()
+allow_origins = [
+    origin.strip().rstrip("/")
+    for origin in settings.ALLOWED_ORIGINS.split(",")
+    if origin.strip()
 ]
-
-_cors_env = os.getenv("CORS_ORIGINS")
-allow_origins = [o.strip() for o in _cors_env.split(",")] if _cors_env else _default_origins
+if not allow_origins or "*" in allow_origins:
+    raise ValueError("ALLOWED_ORIGINS debe contener orígenes explícitos, separados por comas.")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allow_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
 )
+
+@app.middleware("http")
+async def validate_cookie_request_origin(request: Request, call_next):
+    unsafe_method = request.method not in {"GET", "HEAD", "OPTIONS"}
+    has_bearer_auth = bool(request.headers.get("authorization"))
+    if settings.AUTH_COOKIE_ENABLED and unsafe_method and not has_bearer_auth:
+        origin = request.headers.get("origin", "").rstrip("/")
+        if origin not in allow_origins:
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "Origen no autorizado para una solicitud con sesión de cookie."},
+            )
+    return await call_next(request)
 
 # Routers
 app.include_router(auth.router)
 app.include_router(mood.router)
 app.include_router(breathing.router)
+app.include_router(trusted_contacts.router)
+app.include_router(admin.router)
+app.include_router(support_resources.router)
 
 @app.get("/")
 def home():
     return {"message": "Anxiety Support API running"}
+
+
+@app.get("/health", tags=["health"])
+def health():
+    return {"status": "ok"}

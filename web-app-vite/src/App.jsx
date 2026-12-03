@@ -5,12 +5,18 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-d
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
+import AdminDashboard from "./pages/AdminDashboard";
+import { AUTH_COOKIE_MODE, authAPI } from "./api/api";
 
 import "./App.css";
 
+const COOKIE_SESSION_MARKER = "cookie-session";
+
 function App() {
 
-    const [token, setToken] = useState(localStorage.getItem("access_token"));
+    const [token, setToken] = useState(
+        AUTH_COOKIE_MODE ? COOKIE_SESSION_MARKER : localStorage.getItem("access_token")
+    );
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -19,33 +25,26 @@ function App() {
 
     const initializeAuth = async () => {
 
-        const storedToken = localStorage.getItem("access_token");
+        const storedToken = AUTH_COOKIE_MODE
+            ? COOKIE_SESSION_MARKER
+            : localStorage.getItem("access_token");
 
-        if (!storedToken) {
+        if (!AUTH_COOKIE_MODE && !storedToken) {
 
             setLoading(false);
             return;
 
         }
 
+        if (AUTH_COOKIE_MODE) localStorage.removeItem("access_token");
+
         try {
 
-            const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/auth/me`, {
-                headers: {
-                    Authorization: `Bearer ${storedToken}`
-                }
-            });
-
-            if (!response.ok) {
-                throw new Error("Token inválido");
-            }
-
-            const userData = await response.json();
+            const response = await authAPI.getCurrentUser();
+            const userData = response.data;
 
             setToken(storedToken);
             setUser(userData);
-
-            localStorage.setItem("user", JSON.stringify(userData));
 
         } catch {
 
@@ -70,22 +69,31 @@ function App() {
     // LOGIN
     const handleLogin = (newToken, userData) => {
 
-        localStorage.setItem("access_token", newToken);
-        localStorage.setItem("user", JSON.stringify(userData));
+        if (AUTH_COOKIE_MODE) {
+            localStorage.removeItem("access_token");
+        } else {
+            localStorage.setItem("access_token", newToken);
+        }
 
-        setToken(newToken);
+        setToken(AUTH_COOKIE_MODE ? COOKIE_SESSION_MARKER : newToken);
         setUser(userData);
 
     };
 
     // LOGOUT
-    const handleLogout = () => {
+    const handleLogout = async () => {
 
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("user");
+        try {
+            await authAPI.logout();
+        } catch (error) {
+            console.error("No se pudo confirmar el cierre de sesión en el servidor:", error);
+        } finally {
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("user");
 
-        setToken(null);
-        setUser(null);
+            setToken(null);
+            setUser(null);
+        }
 
     };
 
@@ -132,6 +140,17 @@ function App() {
                         token
                             ? <Dashboard user={user} onLogout={handleLogout} />
                             : <Navigate to="/login" />
+                    }
+                />
+
+                <Route
+                    path="/admin"
+                    element={
+                        token
+                            ? user?.role === "admin"
+                                ? <AdminDashboard user={user} onLogout={handleLogout} />
+                                : <Navigate to="/dashboard" replace />
+                            : <Navigate to="/login" replace />
                     }
                 />
 

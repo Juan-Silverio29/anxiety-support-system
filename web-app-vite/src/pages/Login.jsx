@@ -1,7 +1,7 @@
 // Login.js
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { authAPI } from '../api/api';
+import { AUTH_COOKIE_MODE, authAPI } from '../api/api';
 
 
 function Login({ onLogin }) {
@@ -18,7 +18,11 @@ function Login({ onLogin }) {
         try {
             const response = await authAPI.login({ email, password });
             const { access_token } = response.data;
-            localStorage.setItem('access_token', access_token);
+            if (AUTH_COOKIE_MODE) {
+                localStorage.removeItem('access_token');
+            } else if (access_token) {
+                localStorage.setItem('access_token', access_token);
+            }
             const userResponse = await authAPI.getCurrentUser();
             const user = userResponse.data;
             onLogin(access_token, user);
@@ -26,6 +30,7 @@ function Login({ onLogin }) {
         } catch (err) {
             setError(err.response?.data?.detail || 'Error de inicio de sesión');
             localStorage.removeItem('access_token');
+            localStorage.removeItem('user');
         } finally {
             setLoading(false);
         }

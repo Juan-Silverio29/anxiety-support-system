@@ -1,11 +1,17 @@
 // Dashboard.jsx
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { moodAPI, breathingAPI } from '../api/api';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { exportToCSV } from '../utils/exportData';
 import { getApiErrorMessage } from '../utils/apiErrors';
+import SupportResourcesDialog from './SupportResourcesDialog';
 import './Dashboard.css';
+
+const ELEVATED_AVERAGE_THRESHOLD = 6;
+
 function Dashboard({ user, onLogout }) {
+    const navigate = useNavigate();
     // ========== STATES ==========
     const [moodLogs, setMoodLogs] = useState([]);
     const [statistics, setStatistics] = useState(null);
@@ -27,6 +33,8 @@ function Dashboard({ user, onLogout }) {
 
     // Protocolo de crisis: ansiedad >= 9 en alguno de los 3 últimos registros
     const crisisDetected = moodLogs.slice(0, 3).some(log => log.intensity_level >= 9);
+    const elevatedAverage = statistics?.average_intensity != null
+        && statistics.average_intensity > ELEVATED_AVERAGE_THRESHOLD;
     
     // === ESTADOS DE RESPIRACIÓN 4-7-8 PRO ===
     const [isBreathing, setIsBreathing] = useState(false);
@@ -347,7 +355,7 @@ function Dashboard({ user, onLogout }) {
         }
         const avg = statistics.average_intensity;
         if (avg <= 3) return "Tus registros muestran una intensidad promedio baja. Puedes seguir observando cómo cambia con el tiempo.";
-        if (avg <= 6) return "Tus registros muestran una intensidad promedio intermedia. Si te resulta útil, prueba una herramienta de apoyo y registra cómo te sientes después.";
+        if (avg <= ELEVATED_AVERAGE_THRESHOLD) return "Tus registros muestran una intensidad promedio intermedia. Si te resulta útil, prueba una herramienta de apoyo y registra cómo te sientes después.";
         return "Tus registros muestran una intensidad promedio elevada. Considera contactar a alguien de confianza o a un profesional de salud mental.";
     };
 
@@ -357,7 +365,7 @@ function Dashboard({ user, onLogout }) {
             return ["Aún no hay registros para mostrar patrones. Puedes empezar cuando quieras."];
         }
         const insights = [];
-        if (statistics.average_intensity != null && statistics.average_intensity > 7) {
+        if (statistics.average_intensity != null && statistics.average_intensity > ELEVATED_AVERAGE_THRESHOLD) {
             insights.push("⚠️ Tus registros muestran una intensidad promedio elevada.");
         }
         if (statistics.logs_this_week > 5) insights.push("📝 Has registrado tu estado emocional frecuentemente esta semana.");
@@ -438,58 +446,50 @@ function Dashboard({ user, onLogout }) {
                     <button onClick={() => setDarkMode(!darkMode)} className="theme-toggle" title="Cambiar tema">
                         {darkMode ? '☀️' : '🌙'}
                     </button>
+                    {user?.role === 'admin' && (
+                        <button
+                            type="button"
+                            className="admin-panel-link"
+                            onClick={() => navigate('/admin')}
+                        >
+                            Panel de administración
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        className="support-settings-btn"
+                        onClick={() => setShowCrisis(true)}
+                        aria-haspopup="dialog"
+                        aria-controls="support-resources-dialog"
+                    >
+                        🤝 Contactos de confianza
+                    </button>
                     <button onClick={onLogout} className="logout-btn">🚪 Cerrar Sesión</button>
                 </div>
             </header>
 
             {/* BANNER DE CRISIS */}
             {crisisDetected && (
-                <section style={{
-                    background: '#FFF3F3', border: '2px solid #E57373', borderRadius: '12px',
-                    padding: '16px', margin: '0 0 20px 0'
-                }}>
-                    <h3 style={{ color: '#C62828', margin: '0 0 8px 0' }}>🆘 Parece que estás pasando por un momento muy difícil</h3>
-                    <p style={{ margin: '0 0 8px 0' }}>No estás solo/a. Considera buscar apoyo ahora mismo:</p>
-                    <ul style={{ margin: '0 0 12px 20px' }}>
-                        <li><strong>Línea de la Vida (México):</strong> 800-911-2000 — gratuita, 24/7</li>
-                        <li><strong>Emergencias:</strong> 911</li>
-                    </ul>
-                    <button onClick={() => setShowCrisis(true)} style={{
-                        background: '#C62828', color: '#fff', border: 'none',
-                        padding: '10px 18px', borderRadius: '6px', cursor: 'pointer'
-                    }}>
-                        Ver recursos de ayuda
+                <section className="support-alert" role="region" aria-labelledby="support-alert-title">
+                    <h3 id="support-alert-title">Un registro reciente fue alto</h3>
+                    <p>Si te sirve, puedes revisar opciones de apoyo sin compromiso.</p>
+                    <button
+                        type="button"
+                        className="support-alert__button"
+                        onClick={() => setShowCrisis(true)}
+                        aria-haspopup="dialog"
+                        aria-controls="support-resources-dialog"
+                    >
+                        Ver opciones de apoyo
                     </button>
                 </section>
             )}
 
             {showCrisis && (
-                <div style={{
-                    position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
-                }} onClick={() => setShowCrisis(false)}>
-                    <div style={{
-                        background: darkMode ? '#1e1e1e' : '#fff', color: darkMode ? '#e0e0e0' : '#1a1a2e',
-                        borderRadius: '12px', padding: '24px', maxWidth: '480px', width: '90%'
-                    }} onClick={(e) => e.stopPropagation()}>
-                        <h3 style={{ marginTop: 0 }}>🆘 Recursos de ayuda inmediata</h3>
-                        <p>Estos servicios son gratuitos y confidenciales:</p>
-                        <ul>
-                            <li><strong>Línea de la Vida:</strong> 800-911-2000 (24/7)</li>
-                            <li><strong>Emergencias:</strong> 911</li>
-                            <li><strong>Urgencias médicas:</strong> acude al hospital más cercano</li>
-                        </ul>
-                        <p style={{ color: '#999', fontSize: '0.9em' }}>
-                            Si sientes que puedes hacerte daño, por favor busca ayuda de inmediato. Mereces apoyo profesional.
-                        </p>
-                        <button onClick={() => setShowCrisis(false)} style={{
-                            background: '#4CAF50', color: '#fff', border: 'none',
-                            padding: '10px 20px', borderRadius: '6px', cursor: 'pointer', marginTop: '12px'
-                        }}>
-                            Entendido
-                        </button>
-                    </div>
-                </div>
+                <SupportResourcesDialog
+                    darkMode={darkMode}
+                    onClose={() => setShowCrisis(false)}
+                />
             )}
 
             {/* KPI PRINCIPAL */}
@@ -525,11 +525,22 @@ function Dashboard({ user, onLogout }) {
             <section className="recommendation-card">
                 <div className="rec-icon">💡</div>
                 <h3>Una idea para acompañarte</h3>
-                <p className="rec-text">{getRecommendation()}</p>
+                <p className="rec-text" aria-live="polite">{getRecommendation()}</p>
                 <div className="rec-actions">
-                    <button className="btn-breathing" onClick={startBreathing}>
+                    <button type="button" className="btn-breathing" onClick={startBreathing}>
                         🌬️ Respirar Ahora (4-7-8)
                     </button>
+                    {elevatedAverage && (
+                        <button
+                            type="button"
+                            className="support-alert__button"
+                            onClick={() => setShowCrisis(true)}
+                            aria-haspopup="dialog"
+                            aria-controls="support-resources-dialog"
+                        >
+                            Ver opciones de apoyo
+                        </button>
+                    )}
                 </div>
             </section>
 
