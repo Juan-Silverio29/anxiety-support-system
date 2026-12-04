@@ -57,6 +57,8 @@ class DatabaseConfigurationTests(unittest.TestCase):
             create_engine_mock.assert_called_once_with(
                 "postgresql+psycopg2://user:secret@db.example/app",
                 connect_args={},
+                pool_pre_ping=True,
+                pool_recycle=280,
             )
 
     def test_support_resource_seed_is_idempotent(self):

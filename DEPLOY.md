@@ -161,7 +161,7 @@ Los recordatorios de notificación son voluntarios y se guardan en el navegador.
 | `DATABASE_URL` | Sí en producción | URL SQLAlchemy. Railway usa la ruta absoluta del volumen SQLite; Render + Neon usa la URL PostgreSQL de Neon con SSL. |
 | `APP_ENV` | Sí en producción | Usa `production`; así la API exige `DATABASE_URL` y no cae a SQLite local. |
 | `SECRET_KEY` | Sí | Firma de tokens de sesión; usa un secreto aleatorio y privado. |
-| `CONTACTS_ENCRYPTION_KEY` | Sí | Clave Fernet para cifrar contactos de confianza. Consérvala y respáldala de forma independiente. |
+| `CONTACTS_ENCRYPTION_KEY` | Síaa | Clave Fernet para cifrar contactos de confianza. Consérvala y respáldala de forma independiente. |
 | `ALLOWED_ORIGINS` | En producción | Orígenes web explícitos separados por comas, sin `*`. |
 | `AUTH_COOKIE_ENABLED` | Sí | `true` para cookie HttpOnly en dominios same-site; `false` para Bearer temporal en dominios gratuitos cross-site. |
 | `AUTH_COOKIE_SECURE` | Sí en producción | `true` para restringir la cookie a HTTPS. |
