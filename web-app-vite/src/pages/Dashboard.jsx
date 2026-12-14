@@ -9,6 +9,9 @@ import { authAPI } from '../api/api';
 import SupportResourcesDialog from './SupportResourcesDialog';
 import FeedbackAndPulse from './FeedbackAndPulse';
 import GroundingExercise from './GroundingExercise';
+import CalmingBubbles from './CalmingBubbles';
+import BodyScanExercise from './BodyScanExercise';
+import ThoughtReframer from './ThoughtReframer';
 import AmbientSoundControl from './AmbientSoundControl';
 import InstallAppPrompt from './InstallAppPrompt';
 import DailyInspirationAndReminders from './DailyInspirationAndReminders';
@@ -864,6 +867,9 @@ function Dashboard({ user, onLogout, installPrompt, onInstallPromptConsumed }) {
 
                 <div className="calm-tools-grid">
                     <GroundingExercise onRecordFeeling={handleGroundingReflection} />
+                    <CalmingBubbles />
+                    <BodyScanExercise />
+                    <ThoughtReframer />
                     {/* CÍRCULO ANIMADO 4-7-8 */}
                     <div className="breathing-container">
                         <div className={`breathing-circle ${breathingPhase}`}>

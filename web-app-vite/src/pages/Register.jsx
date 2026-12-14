@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { authAPI } from '../api/api';
 import { getApiErrorMessage } from '../utils/apiErrors';
 import GoogleAuthButton from './GoogleAuthButton';
+import PasswordVisibilityToggle from './PasswordVisibilityToggle';
 import './Register.css'; // Asegúrate de tener los estilos
 
 function Register({ onLogin }) {
@@ -14,6 +15,8 @@ function Register({ onLogin }) {
     });
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+    const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
     const navigate = useNavigate();
 
     const validateForm = useCallback(() => {
@@ -190,21 +193,28 @@ function Register({ onLogin }) {
 
                         <div className="input-group">
                             <label htmlFor="password">Contraseña</label>
-                            <input
-                                id="password"
-                                type="password"
-                                name="password"
-                                minLength="8"
-                                maxLength="256"
-                                autoComplete="new-password"
-                                className={errors.password ? 'error' : ''}
-                                placeholder="••••••••"
-                                value={formData.password}
-                                onChange={handleChange}
-                                disabled={loading}
-                                aria-describedby={errors.password ? "password-error" : undefined}
-                                required
-                            />
+                            <div className="password-input-wrap">
+                                <input
+                                    id="password"
+                                    type={showPassword ? 'text' : 'password'}
+                                    name="password"
+                                    minLength="8"
+                                    maxLength="256"
+                                    autoComplete="new-password"
+                                    className={`password-input${errors.password ? ' error' : ''}`}
+                                    placeholder="••••••••"
+                                    value={formData.password}
+                                    onChange={handleChange}
+                                    disabled={loading}
+                                    aria-describedby={errors.password ? "password-error" : undefined}
+                                    required
+                                />
+                                <PasswordVisibilityToggle
+                                    inputId="password"
+                                    isVisible={showPassword}
+                                    onToggle={() => setShowPassword((visible) => !visible)}
+                                />
+                            </div>
                             {errors.password && (
                                 <span id="password-error" className="field-error">
                                     {errors.password}
@@ -214,20 +224,27 @@ function Register({ onLogin }) {
 
                         <div className="input-group">
                             <label htmlFor="password_confirm">Confirmar contraseña</label>
-                            <input
-                                id="password_confirm"
-                                type="password"
-                                name="password_confirm"
-                                maxLength="256"
-                                autoComplete="new-password"
-                                className={errors.password_confirm ? 'error' : ''}
-                                placeholder="••••••••"
-                                value={formData.password_confirm}
-                                onChange={handleChange}
-                                disabled={loading}
-                                aria-describedby={errors.password_confirm ? "confirm-password-error" : undefined}
-                                required
-                            />
+                            <div className="password-input-wrap">
+                                <input
+                                    id="password_confirm"
+                                    type={showPasswordConfirm ? 'text' : 'password'}
+                                    name="password_confirm"
+                                    maxLength="256"
+                                    autoComplete="new-password"
+                                    className={`password-input${errors.password_confirm ? ' error' : ''}`}
+                                    placeholder="••••••••"
+                                    value={formData.password_confirm}
+                                    onChange={handleChange}
+                                    disabled={loading}
+                                    aria-describedby={errors.password_confirm ? "confirm-password-error" : undefined}
+                                    required
+                                />
+                                <PasswordVisibilityToggle
+                                    inputId="password_confirm"
+                                    isVisible={showPasswordConfirm}
+                                    onToggle={() => setShowPasswordConfirm((visible) => !visible)}
+                                />
+                            </div>
                             {errors.password_confirm && (
                                 <span id="confirm-password-error" className="field-error">
                                     {errors.password_confirm}

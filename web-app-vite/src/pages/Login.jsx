@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AUTH_COOKIE_MODE, authAPI } from '../api/api';
 import GoogleAuthButton from './GoogleAuthButton';
+import PasswordVisibilityToggle from './PasswordVisibilityToggle';
 
 
 function Login({ onLogin }) {
@@ -10,6 +11,7 @@ function Login({ onLogin }) {
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
     const navigate = useNavigate();
 
     const handleSubmit = async (e) => {
@@ -73,8 +75,9 @@ function Login({ onLogin }) {
                     {error && <div className="login-error">⚠️ {error}</div>}
                     <form onSubmit={handleSubmit} className="login-form">
                         <div className="input-group">
-                            <label>Correo electrónico</label>
+                            <label htmlFor="login-email">Correo electrónico</label>
                             <input
+                                id="login-email"
                                 type="email"
                                 placeholder="tu@correo.com"
                                 value={email}
@@ -83,14 +86,24 @@ function Login({ onLogin }) {
                             />
                         </div>
                         <div className="input-group">
-                            <label>Contraseña</label>
-                            <input
-                                type="password"
-                                placeholder="••••••••"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                            />
+                            <label htmlFor="login-password">Contraseña</label>
+                            <div className="password-input-wrap">
+                                <input
+                                    id="login-password"
+                                    className="password-input"
+                                    type={showPassword ? 'text' : 'password'}
+                                    placeholder="••••••••"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    autoComplete="current-password"
+                                    required
+                                />
+                                <PasswordVisibilityToggle
+                                    inputId="login-password"
+                                    isVisible={showPassword}
+                                    onToggle={() => setShowPassword((visible) => !visible)}
+                                />
+                            </div>
                         </div>
                         <button
                             type="submit"

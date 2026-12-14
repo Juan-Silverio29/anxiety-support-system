@@ -142,3 +142,15 @@ class PulseSurveyVote(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     survey = relationship("PulseSurvey", back_populates="votes")
+
+
+class AIReframeDailyUsage(Base):
+    __tablename__ = "ai_reframe_daily_usage"
+    __table_args__ = (
+        UniqueConstraint("user_id", "usage_date", name="uq_ai_reframe_user_day"),
+    )
+
+    id = Column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    usage_date = Column(String(10), nullable=False)
+    request_count = Column(Integer, nullable=False, default=1, server_default="1")

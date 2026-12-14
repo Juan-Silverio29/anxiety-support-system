@@ -324,6 +324,24 @@ class PulseSurveyResult(BaseModel):
     percentage: float
 
 
+class AIReframeRequest(BaseModel):
+    thought: str = Field(..., min_length=10, max_length=400)
+
+    @field_validator("thought")
+    @classmethod
+    def trim_thought(cls, value: str):
+        value = value.strip()
+        if not 10 <= len(value) <= 400:
+            raise ValueError("El pensamiento debe tener entre 10 y 400 caracteres.")
+        return value
+
+
+class AIReframeResponse(BaseModel):
+    response: str
+    is_crisis: bool = False
+    support_resources: list[dict[str, str]] = Field(default_factory=list)
+
+
 class AdminPulseSurveyResponse(BaseModel):
     id: UUID
     question: str

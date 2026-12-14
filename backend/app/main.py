@@ -10,6 +10,7 @@ from .migrations import migrate_feature_constraints, migrate_schema
 from .seed_data import ensure_initial_admin, seed_default_support_resources
 from .routes import (
     admin,
+    ai_guide,
     auth,
     breathing,
     feedback,
@@ -59,6 +60,7 @@ async def validate_cookie_request_origin(request: Request, call_next):
 
 # Routers
 app.include_router(auth.router)
+app.include_router(ai_guide.router)
 app.include_router(mood.router)
 app.include_router(breathing.router)
 app.include_router(trusted_contacts.router)

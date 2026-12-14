@@ -1,0 +1,140 @@
+.thought-reframer {
+  display: grid;
+  align-content: start;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid #dce7e4;
+  border-radius: 1.25rem;
+  color: #233047;
+  background: #f7fbf9;
+}
+
+.thought-reframer h3,
+.thought-reframer h4,
+.thought-reframer p {
+  margin: 0;
+}
+
+.thought-reframer h3 {
+  font-size: 1.2rem;
+}
+
+.thought-reframer__eyebrow {
+  color: #176b58;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.thought-reframer__intro,
+.thought-reframer__meta,
+.thought-reframer__disclaimer {
+  color: #52635f;
+  line-height: 1.5;
+}
+
+.thought-reframer__form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.thought-reframer__form label {
+  font-weight: 650;
+}
+
+.thought-reframer__form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100px;
+  padding: 0.75rem;
+  border: 1px solid #a9c5ba;
+  border-radius: 0.7rem;
+  color: #233047;
+  background: #fff;
+  font: inherit;
+  resize: vertical;
+}
+
+.thought-reframer__form textarea:focus-visible {
+  outline: 3px solid #4f8cf7;
+  outline-offset: 2px;
+}
+
+.thought-reframer__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+}
+
+.thought-reframer__submit {
+  min-height: 44px;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #176b58;
+  border-radius: 0.7rem;
+  color: #fff;
+  background: #176b58;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.thought-reframer__submit:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.thought-reframer__submit:focus-visible,
+.thought-reframer__crisis a:focus-visible {
+  outline: 3px solid #4f8cf7;
+  outline-offset: 2px;
+}
+
+.thought-reframer__error,
+.thought-reframer__crisis {
+  padding: 0.85rem;
+  border: 1px solid #e3a9a9;
+  border-radius: 0.75rem;
+  color: #7f1d1d;
+  background: #fff4f2;
+  line-height: 1.5;
+}
+
+.thought-reframer__crisis {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.thought-reframer__crisis ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.thought-reframer__crisis a {
+  color: #7f1d1d;
+  font-weight: 700;
+}
+
+.thought-reframer__response {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  border: 1px solid #b7d8ca;
+  border-radius: 0.75rem;
+  background: #eef8f3;
+  line-height: 1.55;
+}
+
+.thought-reframer__disclaimer {
+  font-size: 0.82rem;
+}
+
+@media (max-width: 380px) {
+  .thought-reframer__meta {
+    flex-direction: column;
+  }
+}

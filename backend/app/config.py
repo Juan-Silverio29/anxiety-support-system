@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     INITIAL_ADMIN_EMAIL: EmailStr | None = None
     INITIAL_ADMIN_PASSWORD: SecretStr | None = None
     GOOGLE_CLIENT_ID: str | None = None
+    GEMINI_API_KEY: str | None = None
 
     @model_validator(mode="after")
     def validate_security_settings(self):

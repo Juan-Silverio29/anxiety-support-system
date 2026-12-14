@@ -1,0 +1,117 @@
+.calming-bubbles {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid #dce7e4;
+  border-radius: 1.25rem;
+  color: #233047;
+  background: #f7fbf9;
+}
+
+.calming-bubbles__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.calming-bubbles__heading h3,
+.calming-bubbles__heading p {
+  margin: 0.25rem 0;
+}
+
+.calming-bubbles__heading h3 {
+  font-size: 1.2rem;
+}
+
+.calming-bubbles__heading > div > p:last-child,
+.calming-bubbles__status {
+  color: #52635f;
+  line-height: 1.45;
+}
+
+.calming-bubbles__eyebrow {
+  color: #176b58;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.calming-bubbles__sound,
+.calming-bubbles__reset {
+  min-height: 44px;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #176b58;
+  border-radius: 0.7rem;
+  color: #fff;
+  background: #176b58;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.calming-bubbles__sound:focus-visible,
+.calming-bubbles__reset:focus-visible,
+.calming-bubbles__bubble:focus-visible {
+  outline: 3px solid #4f8cf7;
+  outline-offset: 3px;
+}
+
+.calming-bubbles__grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+}
+
+.calming-bubbles__bubble {
+  width: min(100%, 48px);
+  min-width: 36px;
+  min-height: 44px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid rgba(61, 143, 132, 0.35);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255,255,255,0.95) 0 7%, transparent 8%),
+    radial-gradient(circle at 38% 34%, #b8ebe0, #83d2c2 72%, #63bcae);
+  box-shadow: inset -4px -5px 10px rgba(48, 132, 121, 0.17), 0 4px 10px rgba(65, 143, 132, 0.12);
+  cursor: pointer;
+  transition: opacity 450ms ease, transform 450ms ease, box-shadow 200ms ease;
+}
+
+.calming-bubbles__bubble:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.05);
+}
+
+.calming-bubbles__bubble.is-popped {
+  opacity: 0;
+  transform: scale(0.25);
+  pointer-events: none;
+}
+
+.calming-bubbles__status {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+@media (max-width: 380px) {
+  .calming-bubbles__heading {
+    flex-direction: column;
+  }
+
+  .calming-bubbles__grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calming-bubbles__bubble {
+    transition-duration: 1ms;
+  }
+}

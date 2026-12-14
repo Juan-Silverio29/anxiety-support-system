@@ -1,0 +1,157 @@
+.body-scan {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid #dce7e4;
+  border-radius: 1.25rem;
+  color: #233047;
+  background: #f7fbf9;
+}
+
+.body-scan__heading h3,
+.body-scan__heading p {
+  margin: 0.25rem 0;
+}
+
+.body-scan__heading h3 {
+  font-size: 1.2rem;
+}
+
+.body-scan__heading > div > p:last-child {
+  color: #52635f;
+  line-height: 1.45;
+}
+
+.body-scan__eyebrow {
+  color: #176b58;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.body-scan__areas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.body-scan__area {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #a9c5ba;
+  border-radius: 0.7rem;
+  color: #24413a;
+  background: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.body-scan__area.is-selected {
+  border-color: #176b58;
+  color: #fff;
+  background: #23836c;
+}
+
+.body-scan__area:disabled {
+  cursor: default;
+}
+
+.body-scan__area:focus-visible,
+.body-scan__start:focus-visible,
+.body-scan__stop:focus-visible {
+  outline: 3px solid #4f8cf7;
+  outline-offset: 2px;
+}
+
+.body-scan__start,
+.body-scan__stop {
+  min-height: 44px;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #176b58;
+  border-radius: 0.7rem;
+  color: #fff;
+  background: #176b58;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.body-scan__start:disabled {
+  border-color: #a9c5ba;
+  background: #a9c5ba;
+  cursor: not-allowed;
+}
+
+.body-scan__stop {
+  border-color: #9aaca7;
+  color: #24413a;
+  background: #fff;
+}
+
+.body-scan__guide {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #dce7e4;
+}
+
+.body-scan__progress {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dce7e4;
+}
+
+.body-scan__progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #23836c;
+  transition: width 180ms ease;
+}
+
+.body-scan__timer,
+.body-scan__instruction,
+.body-scan__complete p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.body-scan__timer {
+  color: #52635f;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.body-scan__instruction {
+  min-height: 4.5em;
+  text-align: center;
+}
+
+.body-scan__complete {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (max-width: 380px) {
+  .body-scan__areas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body-scan__progress span {
+    transition-duration: 1ms;
+  }
+}

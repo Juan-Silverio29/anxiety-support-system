@@ -97,6 +97,7 @@ Render Free usa almacenamiento efímero para los archivos del servicio y puede s
    | `CONTACTS_ENCRYPTION_KEY` | Clave Fernet de producción, respaldada fuera del repositorio |
    | `ALLOWED_ORIGINS` | `https://<tu-proyecto>.vercel.app` (origen exacto de Vercel) |
    | `GOOGLE_CLIENT_ID` | ID de cliente OAuth de Google (opcional; usa el mismo de Vercel) |
+   | `GEMINI_API_KEY` | Clave de Google AI Studio para la guía de reflexión (opcional) |
    | `AUTH_COOKIE_ENABLED` | `false` |
    | `AUTH_COOKIE_SECURE` | `true` |
    | `INITIAL_ADMIN_EMAIL` | Correo exacto de la única cuenta administradora |
@@ -170,6 +171,7 @@ Los recordatorios de notificación son voluntarios y se guardan en el navegador.
 | `INITIAL_ADMIN_EMAIL` | Recomendado en producción | Correo de la cuenta administradora única; al iniciar, el sistema garantiza su rol y desactiva otros administradores activos. |
 | `INITIAL_ADMIN_PASSWORD` | Solo para crear la cuenta automáticamente | Contraseña inicial (8–256 caracteres); se ignora para cuentas existentes y debe retirarse de Render después de crear la cuenta. |
 | `GOOGLE_CLIENT_ID` | No | ID de cliente OAuth esperado por el backend para validar ID tokens de Google. |
+| `GEMINI_API_KEY` | No | Clave privada de Google Gemini para `POST /api/ai/reframe`; configúrala solo en Render. Sin ella, la guía IA se desactiva con un mensaje claro. |
 | `VITE_API_BASE_URL` | Sí en hosting separado | URL HTTPS de la API; es configuración pública, no un secreto. |
 | `VITE_AUTH_COOKIE_MODE` | Sí | Debe coincidir con `AUTH_COOKIE_ENABLED`; usa `false` en `*.vercel.app` + `*.onrender.com`. |
 | `VITE_GOOGLE_CLIENT_ID` | No | Client ID público de Google usado por los botones en Login y Register; requiere recompilar Vercel. |

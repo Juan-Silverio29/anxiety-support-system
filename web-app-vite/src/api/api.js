@@ -83,6 +83,10 @@ export const pulseSurveyAPI = {
         api.post(`/api/pulse-surveys/${surveyId}/votes`, { answer })
 };
 
+export const aiGuideAPI = {
+    reframe: (thought) => api.post('/api/ai/reframe', { thought })
+};
+
 export const adminAPI = {
     getMetrics: () => api.get('/api/admin/metrics'),
     getUsers: (params) => api.get('/api/admin/users', { params }),
