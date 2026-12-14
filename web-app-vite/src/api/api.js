@@ -7,6 +7,7 @@ export const AUTH_COOKIE_MODE = import.meta.env.VITE_AUTH_COOKIE_MODE === 'true'
 const api = axios.create({
     baseURL: API_BASE_URL,
     withCredentials: AUTH_COOKIE_MODE,
+    timeout: 65000, // Render Free puede tardar ~1 min en despertar tras un cold start
     headers: {
         'Content-Type': 'application/json'
     }
@@ -41,10 +42,16 @@ api.interceptors.response.use(
   (error) => {
 
     if (error.response?.status === 401) {
-      localStorage.removeItem('access_token');
       const authEndpoint = ['/api/auth/me', '/api/auth/login', '/api/auth/logout']
         .includes(error.config?.url);
-      if (!authEndpoint) window.location.href = '/login';
+      if (authEndpoint) {
+        localStorage.removeItem('access_token');
+      } else {
+        // No despejar el token ni redirigir en endpoints de usuario (p. ej.
+        // enviar un comentario): el usuario conserva su texto y ve el mensaje
+        // de sesion expirada en el formulario en lugar de perder el borrador.
+        error.handledSessionRedirect = true;
+      }
     }
 
     return Promise.reject(error)

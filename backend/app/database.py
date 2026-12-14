@@ -33,7 +33,15 @@ def create_database_engine(database_url: str | None, app_env: str) -> Engine:
         if make_url(resolved_url).get_backend_name() == "sqlite"
         else {}
     )
-    return create_engine(resolved_url, connect_args=connect_args)
+    engine_options = {}
+    if make_url(resolved_url).get_backend_name() == "postgresql":
+        # Neon/Render pueden cerrar conexiones inactivas; evita errores
+        # "server closed the connection" tras el cold start del servicio.
+        engine_options = {
+            "pool_pre_ping": True,
+            "pool_recycle": 280,
+        }
+    return create_engine(resolved_url, connect_args=connect_args, **engine_options)
 
 
 engine = create_database_engine(settings.DATABASE_URL, settings.APP_ENV)

@@ -1,5 +1,6 @@
 import os
 import unittest
+import unittest.mock
 from uuid import uuid4
 
 from cryptography.fernet import Fernet
@@ -9,14 +10,16 @@ os.environ["SECRET_KEY"] = "feedback-survey-tests-only"
 os.environ["CONTACTS_ENCRYPTION_KEY"] = Fernet.generate_key().decode("ascii")
 
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app import auth, models
+from app import auth, database, models
 from app.database import Base
 from app.migrations import migrate_feature_constraints
+from app.main import app
 from app.routes.feedback import list_feedback, submit_feedback, update_feedback_status
 from app.routes.pulse_surveys import (
     create_survey,
@@ -242,6 +245,160 @@ class FeedbackAndSurveyTests(unittest.TestCase):
         with self.assertRaises(IntegrityError):
             self.session.commit()
         self.session.rollback()
+
+    # ===== Flujo de usuario completo (HTTP), espejo de FeedbackAndPulse.jsx =====
+
+    def _make_http_client(self):
+        engine = create_engine(
+            "sqlite://",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        Base.metadata.create_all(bind=engine)
+        http_session = sessionmaker(bind=engine)
+
+        def override_get_db():
+            db = http_session()
+            try:
+                yield db
+            finally:
+                db.close()
+
+        app.dependency_overrides[database.get_db] = override_get_db
+        client = TestClient(app)
+        self.addCleanup(app.dependency_overrides.pop, database.get_db, None)
+        self.addCleanup(engine.dispose)
+        return client
+
+    def test_user_flow_submit_feedback_anonymous_matches_frontend_payload(self):
+        """Envía el JSON exacto que FeedbackAndPulse.jsx manda en modo anónimo."""
+        client = self._make_http_client()
+        register = client.post("/api/auth/register", json={
+            "email": f"flow-{uuid4().hex[:10]}@example.com",
+            "username": f"flow_{uuid4().hex[:10]}",
+            "password": "secret-password-123",
+            "password_confirm": "secret-password-123",
+        })
+        self.assertEqual(register.status_code, 200, register.text)
+
+        login = client.post("/api/auth/login", json={
+            "email": register.json()["email"],
+            "password": "secret-password-123",
+        })
+        self.assertEqual(login.status_code, 200, login.text)
+        token = login.json()["access_token"]
+
+        payload = {
+            "category": "Sugerencia de mejora",
+            "message": "Me gustaria guardar mis practicas favoritas.",
+            "contact_email": None,
+        }
+        response = client.post(
+            "/api/feedback/",
+            json=payload,
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertIn("id", response.json())
+        self.assertIn("created_at", response.json())
+
+    def test_user_flow_submit_feedback_with_email_matches_frontend_payload(self):
+        """Envía el JSON exacto del flujo con correo para seguimiento."""
+        client = self._make_http_client()
+        register = client.post("/api/auth/register", json={
+            "email": f"flow-{uuid4().hex[:10]}@example.com",
+            "username": f"flow_{uuid4().hex[:10]}",
+            "password": "secret-password-123",
+            "password_confirm": "secret-password-123",
+        })
+        self.assertEqual(register.status_code, 200, register.text)
+        email = register.json()["email"]
+
+        login = client.post("/api/auth/login", json={
+            "email": email,
+            "password": "secret-password-123",
+        })
+        self.assertEqual(login.status_code, 200, login.text)
+        token = login.json()["access_token"]
+
+        payload = {
+            "category": "Comentario general",
+            "message": "Quiero recibir una respuesta sobre esta sugerencia.",
+            "contact_email": email,
+        }
+        response = client.post(
+            "/api/feedback/",
+            json=payload,
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        self.assertEqual(response.status_code, 201, response.text)
+
+    def test_google_account_can_submit_feedback_after_oauth_login(self):
+        """Una cuenta creada por login con Google (sin password) puede enviar
+        comentarios usando su token Bearer, como en producción."""
+        client = self._make_http_client()
+        google_email = f"google-{uuid4().hex[:10]}@example.com"
+        import app.routes.auth as auth_routes
+        with unittest.mock.patch.object(
+            auth_routes.settings, "GOOGLE_CLIENT_ID", "test-client-id"
+        ), unittest.mock.patch(
+            "app.routes.auth.id_token.verify_oauth2_token",
+        ) as verify_token:
+            verify_token.return_value = {
+                "email": google_email,
+                "email_verified": True,
+                "name": "Cuenta Google",
+                "given_name": "Cuenta",
+            }
+            login = client.post("/api/auth/google", json={
+                "credential": "falso-id-token-de-prueba",
+            })
+        self.assertEqual(login.status_code, 200, login.text)
+        token = login.json()["access_token"]
+        self.assertIsNotNone(token)
+
+        payload = {
+            "category": "Reportar un problema",
+            "message": "El grafico no carga despues de reiniciar la app.",
+            "contact_email": None,
+        }
+        response = client.post(
+            "/api/feedback/",
+            json=payload,
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        self.assertEqual(response.status_code, 201, response.text)
+
+    def test_feedback_validation_errors_are_explicit(self):
+        """Los 422 del backend deben ser legibles por la UI (sin datos)."""
+        client = self._make_http_client()
+        register = client.post("/api/auth/register", json={
+            "email": f"flow-{uuid4().hex[:10]}@example.com",
+            "username": f"flow_{uuid4().hex[:10]}",
+            "password": "secret-password-123",
+            "password_confirm": "secret-password-123",
+        })
+        self.assertEqual(register.status_code, 200, register.text)
+        login = client.post("/api/auth/login", json={
+            "email": register.json()["email"],
+            "password": "secret-password-123",
+        })
+        token = login.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        too_short = client.post(
+            "/api/feedback/",
+            json={"category": "Sugerencia de mejora", "message": "corto", "contact_email": None},
+            headers=headers,
+        )
+        self.assertEqual(too_short.status_code, 422)
+
+        bad_category = client.post(
+            "/api/feedback/",
+            json={"category": "Otra cosa", "message": "texto largo suficiente aqui.", "contact_email": None},
+            headers=headers,
+        )
+        self.assertEqual(bad_category.status_code, 422)
 
     def test_admin_feedback_and_survey_routers_require_admin_dependency(self):
         for router in (feedback_routes.admin_router, pulse_survey_routes.admin_router):

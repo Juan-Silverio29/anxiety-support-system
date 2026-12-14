@@ -42,6 +42,40 @@ function FeedbackAndPulse({ user }) {
         };
     }, []);
 
+    const describeFeedbackError = (error) => {
+        if (!error) return 'No se pudo enviar el comentario. Inténtalo otra vez.';
+
+        if (error.code === 'ECONNABORTED' || error.message === 'Network Error' || !error.response) {
+            return 'El servidor tardó en responder (puede estar despertando tras un periodo de inactividad). Espera unos segundos e inténtalo de nuevo.';
+        }
+
+        if (error.response?.status === 401) {
+            return 'Tu sesión expiró. Vuelve a iniciar sesión y envía de nuevo tu comentario; el texto sigue aquí.';
+        }
+
+        if (error.response?.status === 422) {
+            const detail = error.response?.data?.detail;
+            if (Array.isArray(detail)) {
+                const fieldMessages = detail.map((item) => {
+                    const field = item?.loc?.[1];
+                    if (field === 'message') {
+                        return 'El comentario debe tener al menos 10 caracteres y máximo 2000.';
+                    }
+                    if (field === 'category') {
+                        return 'Elige una categoría válida del formulario.';
+                    }
+                    if (field === 'contact_email') {
+                        return 'El correo para seguimiento no es válido. Escríbelo como nombre@dominio.com o envíalo anónimamente.';
+                    }
+                    return typeof item?.msg === 'string' ? item.msg : null;
+                }).filter(Boolean);
+                if (fieldMessages.length) return fieldMessages.join('. ');
+            }
+        }
+
+        return getApiErrorMessage(error, 'No se pudo enviar el comentario. Inténtalo otra vez.');
+    };
+
     const submitFeedback = async (event) => {
         event.preventDefault();
         setSendingFeedback(true);
@@ -57,7 +91,7 @@ function FeedbackAndPulse({ user }) {
             setMessage('');
             setFeedbackStatus('Gracias por compartirlo. Tu comentario quedó registrado.');
         } catch (error) {
-            setFeedbackError(getApiErrorMessage(error, 'No se pudo enviar el comentario. Inténtalo otra vez.'));
+            setFeedbackError(describeFeedbackError(error));
         } finally {
             setSendingFeedback(false);
         }
@@ -209,8 +243,14 @@ function FeedbackAndPulse({ user }) {
                                 />
                             </>
                         )}
-                        <button type="submit" disabled={sendingFeedback || message.trim().length < 10}>
-                            {sendingFeedback ? 'Enviando…' : 'Enviar comentario'}
+                        <button
+                            type="submit"
+                            disabled={sendingFeedback || message.trim().length < 10}
+                            aria-busy={sendingFeedback}
+                        >
+                            {sendingFeedback
+                                ? 'Enviando… puede tardar hasta un minuto si el servidor está despertando.'
+                                : 'Enviar comentario'}
                         </button>
                     </form>
                 </div>
