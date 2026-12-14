@@ -1,6 +1,9 @@
 import os
+from io import BytesIO
+import json
 import unittest
 from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError
 from uuid import uuid4
 
 from cryptography.fernet import Fernet
@@ -85,6 +88,54 @@ class AIGuideTests(unittest.TestCase):
             )
 
         self.assertEqual(len(result.response.split()), 120)
+
+    def test_extracts_only_user_facing_text_from_response_parts(self):
+        mocked_response = MagicMock()
+        mocked_response.__enter__.return_value.read.return_value = json.dumps(
+            {
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {"text": "Una idea ", "thought": True},
+                                {"text": "para este momento."},
+                            ]
+                        }
+                    }
+                ]
+            }
+        ).encode("utf-8")
+
+        with patch.object(ai_guide, "urlopen", return_value=mocked_response):
+            result = ai_guide._generate_gemini_reflection("Un pensamiento", "test-api-key")
+
+        self.assertEqual(result, "para este momento.")
+
+    def test_logs_google_http_error_and_redacts_api_key(self):
+        error_body = json.dumps(
+            {"error": {"code": 403, "message": "Clave test-api-key sin permiso."}}
+        ).encode("utf-8")
+        http_error = HTTPError(
+            "https://generativelanguage.googleapis.com/",
+            403,
+            "Forbidden",
+            {},
+            BytesIO(error_body),
+        )
+
+        with (
+            patch.object(ai_guide, "urlopen", side_effect=http_error),
+            patch.object(ai_guide.logger, "error") as log_error,
+        ):
+            with self.assertRaises(HTTPException) as error:
+                ai_guide._generate_gemini_reflection("Un pensamiento", "test-api-key")
+
+        self.assertEqual(error.exception.status_code, 502)
+        log_error.assert_called_once()
+        log_args = log_error.call_args.args
+        self.assertIn(403, log_args)
+        self.assertIn("[REDACTED]", str(log_args))
+        self.assertNotIn("test-api-key", str(log_args))
 
     def test_crisis_message_skips_gemini_and_returns_support_resources(self):
         with patch.object(ai_guide, "urlopen") as gemini:

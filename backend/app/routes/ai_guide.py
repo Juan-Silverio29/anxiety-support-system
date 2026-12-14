@@ -66,6 +66,47 @@ CRISIS_PHRASES = (
 )
 
 
+def _google_error_message(error: HTTPError, api_key: str) -> str:
+    try:
+        payload = json.loads(error.read())
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        payload = None
+
+    google_error = payload.get("error") if isinstance(payload, dict) else None
+    message = google_error.get("message") if isinstance(google_error, dict) else None
+    if not isinstance(message, str) or not message:
+        message = str(error.msg or "Google no proporcionó un mensaje de error.")
+    if api_key:
+        message = message.replace(api_key, "[REDACTED]")
+    return message
+
+
+def _extract_gemini_text(payload: object) -> str:
+    if not isinstance(payload, dict):
+        return ""
+    candidates = payload.get("candidates")
+    if not isinstance(candidates, list) or not candidates or not isinstance(candidates[0], dict):
+        return ""
+
+    content = candidates[0].get("content")
+    if not isinstance(content, dict):
+        return ""
+    parts = content.get("parts")
+    if isinstance(parts, dict):
+        parts = [parts]
+    if not isinstance(parts, list):
+        return ""
+
+    text_parts = [
+        part["text"]
+        for part in parts
+        if isinstance(part, dict)
+        and part.get("thought") is not True
+        and isinstance(part.get("text"), str)
+    ]
+    return "".join(text_parts).strip()
+
+
 def _normalize_for_crisis_check(value: str) -> str:
     normalized = unicodedata.normalize("NFD", value.casefold())
     return "".join(character for character in normalized if not unicodedata.combining(character))
@@ -139,7 +180,8 @@ def _generate_gemini_reflection(thought: str, api_key: str) -> str:
         with urlopen(request, timeout=GEMINI_TIMEOUT_SECONDS) as response:
             result = json.loads(response.read())
     except HTTPError as error:
-        logger.warning("Gemini rechazó la solicitud de reflexión: HTTP %s", error.code)
+        message = _google_error_message(error, api_key)
+        logger.error("Gemini request failed (HTTP %s): %s", error.code, message)
         if error.code == 429:
             raise HTTPException(
                 status_code=503,
@@ -150,24 +192,14 @@ def _generate_gemini_reflection(thought: str, api_key: str) -> str:
             detail="No pudimos preparar una reflexión ahora. Inténtalo más tarde.",
         ) from error
     except (URLError, TimeoutError, json.JSONDecodeError) as error:
-        logger.warning("No se pudo completar la solicitud de reflexión a Gemini.")
+        safe_message = str(error).replace(api_key, "[REDACTED]") if api_key else str(error)
+        logger.error("Gemini request or response failed: %s", safe_message)
         raise HTTPException(
             status_code=502,
             detail="La guía de reflexión tardó demasiado o no respondió. Inténtalo más tarde.",
         ) from error
 
-    try:
-        parts = result["candidates"][0]["content"]["parts"]
-        text = "".join(
-            part["text"]
-            for part in parts
-            if isinstance(part, dict) and isinstance(part.get("text"), str)
-        ).strip()
-    except (IndexError, KeyError, TypeError) as error:
-        raise HTTPException(
-            status_code=502,
-            detail="La guía de reflexión devolvió una respuesta no válida. Inténtalo más tarde.",
-        ) from error
+    text = _extract_gemini_text(result)
     if not text:
         raise HTTPException(
             status_code=502,
